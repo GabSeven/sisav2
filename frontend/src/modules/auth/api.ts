@@ -26,3 +26,16 @@ export async function login({ nomeDeUsuario, senha }: Credenciais): Promise<Sess
 
   return { accessToken: resposta.access_token, perfil: resposta.perfil }
 }
+
+export async function solicitarRecuperacaoSenha(identificador: string): Promise<void> {
+  const resposta = await fetch('/api/v1/auth/recuperar-senha', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identificador }),
+  })
+
+  if (!resposta.ok) {
+    const dados = await resposta.json().catch(() => null)
+    throw new Error(dados?.detail ?? 'Não foi possível solicitar a redefinição de senha.')
+  }
+}

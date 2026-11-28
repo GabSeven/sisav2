@@ -1,11 +1,21 @@
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router'
 
-import { login, type Credenciais } from '@/modules/auth/api'
+import { login, solicitarRecuperacaoSenha, type Credenciais } from '@/modules/auth/api'
 import { LoginPage } from '@/modules/auth/LoginPage'
+import { EsqueceuSenhaPage } from '@/modules/auth/EsqueceuSenhaPage'
 import { lerSessao, rotaInicialPorPerfil, salvarSessao } from '@/modules/auth/session'
 import { Painel } from '@/modules/painel/Painel'
 import { Layout } from '@/components/Layout'
+
+import { AlunoInicio } from '@/modules/aluno/AlunoInicioPage'
+import { FecharDisciplina } from '@/modules/professor/ProfessorFecharDisciplinaPage'
+import { TabelaChamada } from '@/modules/professor/ProfessorLancarFaltasPage'
+import { AlunoSolicitacoesPage } from '@/modules/aluno/AlunoSolicitacaoPage'
+import { AlunoAtividadesAACPage } from '@/modules/aluno/AlunoAtividadesAACPage'
+import { ProfessorAlunosAfastadosPage } from '@/modules/professor/ProfessorAlunosAfastadosPage'
+import { AlunoPerfilPage } from '@/modules/aluno/AlunoPerfilPage'
+import { ProfessorInicioPage } from '@/modules/professor/ProfessorInicioPage'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   if (lerSessao() === null) {
@@ -27,10 +37,15 @@ function LoginRoute() {
   return <LoginPage onSubmit={autenticar} />
 }
 
+function EsqueceuSenhaRoute() {
+  return <EsqueceuSenhaPage onSubmit={solicitarRecuperacaoSenha} />
+}
+
 export function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<LoginRoute />} />
+      <Route path="/esqueceu-senha" element={<EsqueceuSenhaRoute />} />
 
       {/* Área do Aluno com Sidebar */}
       <Route
@@ -40,15 +55,8 @@ export function AppRouter() {
           </RequireAuth>
         }
       >
-        <Route
-          path="/aluno"
-          element={
-            <Painel
-              titulo="Painel do Aluno"
-              descricao="Em breve: consulta de disciplinas, matrícula e declarações."
-            />
-          }
-        />
+        <Route path="/aluno" element={<AlunoInicio />} />
+        
         <Route
           path="/aluno/notas-faltas"
           element={
@@ -66,22 +74,17 @@ export function AppRouter() {
           path="/aluno/historico"
           element={<Painel titulo="Histórico Escolar" descricao="Notas e Faltas das disciplinas cursadas." />}
         />
-        <Route
-          path="/aluno/atividades"
-          element={<Painel titulo="Atividades (AAC)" descricao="Atividades acadêmicas complementares." />}
-        />
-        <Route
-          path="/aluno/solicitacoes"
-          element={<Painel titulo="Solicitações" descricao="Requerimentos e protocolos acadêmicos." />}
-        />
+
+        <Route path="/aluno/atividades" element={<AlunoAtividadesAACPage />}/>
+
+        <Route path="/aluno/solicitacoes" element={<AlunoSolicitacoesPage/>}/>
+
         <Route
           path="/aluno/mensagens"
           element={<Painel titulo="Mensagens" descricao="Comunicados e mensagens de Alunos e Professores" />}
         />
-        <Route
-          path="/aluno/perfil"
-          element={<Painel titulo="Perfil" descricao="Dados cadastrais do aluno." />}
-        />
+        <Route path="/aluno/perfil" element={<AlunoPerfilPage/>}/>
+
       </Route>
 
       {/* Área do Professor com Sidebar */}
@@ -92,15 +95,8 @@ export function AppRouter() {
           </RequireAuth>
         }
       >
-        <Route
-          path="/professor"
-          element={
-            <Painel
-              titulo="Painel do Professor"
-              descricao="Em breve: turmas, horários e lançamento de notas."
-            />
-          }
-        />
+        <Route path='/professor' element={<ProfessorInicioPage/>}/>
+
         <Route
           path="/professor/turmas"
           element={<Painel titulo="Minhas Turmas" descricao="Turmas atribuídas no semestre." />}
@@ -109,22 +105,18 @@ export function AppRouter() {
           path="/professor/notas"
           element={<Painel titulo="Lançar Notas" descricao="Registro de avaliações por turma." />}
         />
-        <Route
-          path="/professor/faltas"
-          element={<Painel titulo="Lançar Faltas" descricao="Chamada e controle de frequência." />}
-        />
-        <Route
-          path="/professor/alunos-afastados"
-          element={<Painel titulo="Alunos Afastados" descricao="Acompanhamento alunos em afastamento." />}
-        />
+
+        <Route path="/professor/faltas" element={<TabelaChamada />} />
+
+        <Route path="/professor/alunos-afastados" element={<ProfessorAlunosAfastadosPage/>}/>
+
         <Route
           path="/professor/alunos-risco"
           element={<Painel titulo="Alunos em Risco" descricao="Alertas de reprovação por nota ou falta." />}
         />
-        <Route
-          path="/professor/fechar-disciplina"
-          element={<Painel titulo="Fechar Disciplina" descricao="Consolidação de médias e encerramento." />}
-        />
+
+        <Route path="/professor/fechar-disciplina" element={<FecharDisciplina/>} />
+
         <Route
           path="/professor/criterios"
           element={<Painel titulo="Critérios de Avaliação" descricao="Configuração de pesos e avaliações." />}

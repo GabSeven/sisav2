@@ -42,7 +42,7 @@ export function Layout({ perfil, usuario }: LayoutProps) {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f1f5f9]">
+    <div className="flex h-screen overflow-hidden bg-[#F1F5F9]">
       {/* Coluna fixa à esquerda */}
       <Sidebar
         perfil={perfil}
@@ -51,9 +51,10 @@ export function Layout({ perfil, usuario }: LayoutProps) {
         onSelectItem={(item) => navigate(item.path)}
         onSair={handleSair}
       />
+      
 
       {/* Área dinâmica à direita onde cada página será renderizada */}
-      <main className="flex-1 min-w-0">
+      <main className="flex flex-1 flex-col overflow-y-auto">
         <Outlet />
       </main>
     </div>
