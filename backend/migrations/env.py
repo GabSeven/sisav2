@@ -10,7 +10,9 @@ from sisav.academico.models import Disciplina, Matricula, Turma  # noqa: F401
 from sisav.auth.models import TokenRecuperacao  # noqa: F401
 from sisav.core.config import get_settings
 from sisav.core.db import Base
-from sisav.usuarios.models import Aluno, Usuario  # noqa: F401
+
+from sisav.notificacoes.models import Notificacao  # noqa: F401
+from sisav.usuarios.models import Usuario  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", get_settings().database_url)
