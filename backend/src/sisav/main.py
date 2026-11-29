@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from sisav.aac.router import router as aac_router
 from sisav.academico.routers.avaliacoes import router as avaliacao_router
 from sisav.academico.routers.fechamento import router as fechamento_router
 from sisav.academico.routers.frequencia import router as frequencia_router
@@ -28,6 +29,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(aac_router, prefix=settings.api_v1_prefix)
 app.include_router(academico_router, prefix=settings.api_v1_prefix)
 app.include_router(avaliacao_router, prefix=settings.api_v1_prefix)
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
