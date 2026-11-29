@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
+from sisav.academico.services.frequencia import SituacaoFaltas
 from sisav.notificacoes.models import TipoNotificacao
 
 
@@ -27,3 +28,20 @@ class MarcarLidasRequest(BaseModel):
 
 class MarcarLidasResponse(BaseModel):
     atualizadas: int
+
+
+class LimiteFaltasDisciplina(BaseModel):
+    turma_id: int
+    codigo_turma: str
+    disciplina: str
+    semestre: str
+    total_faltas: int
+    limite_faltas: int
+    percentual_do_limite: float
+    situacao: SituacaoFaltas
+
+
+class LimitesFaltasResponse(BaseModel):
+    em_alerta: int
+    excedidas: int
+    disciplinas: list[LimiteFaltasDisciplina]
