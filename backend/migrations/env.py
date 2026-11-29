@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from sisav.aac.models import AAC  # noqa: F401
 from sisav.academico.models import Disciplina, Matricula, Turma  # noqa: F401
+from sisav.afastamentos.models import Afastamento  # noqa: F401
 from sisav.core.config import get_settings
 from sisav.core.db import Base
 from sisav.notificacoes.models import Notificacao  # noqa: F401
