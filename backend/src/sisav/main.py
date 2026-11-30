@@ -13,6 +13,7 @@ from sisav.academico.routers.templates import router as template_router
 from sisav.afastamentos.router import router as afastamentos_router
 from sisav.auth.router import router as auth_router
 from sisav.core.config import get_settings
+from sisav.mensagens.router import router as mensagens_router
 from sisav.notificacoes.router import router as notificacoes_router
 from sisav.solicitacoes.router import router as solicitacoes_router
 from sisav.usuarios.router import router as usuarios_router
@@ -40,6 +41,7 @@ app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(fechamento_router, prefix=settings.api_v1_prefix)
 app.include_router(frequencia_router, prefix=settings.api_v1_prefix)
 app.include_router(historico_router, prefix=settings.api_v1_prefix)
+app.include_router(mensagens_router, prefix=settings.api_v1_prefix)
 app.include_router(usuarios_router, prefix=settings.api_v1_prefix)
 app.include_router(notificacoes_router, prefix=settings.api_v1_prefix)
 app.include_router(template_router, prefix=settings.api_v1_prefix)
