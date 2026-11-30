@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { Credenciais } from '@/modules/auth/api'
+import { Link } from 'react-router'
 
 type LoginPageProps = {
   onSubmit?: (credenciais: Credenciais) => Promise<void> | void
@@ -135,14 +136,14 @@ export function LoginPage({ onSubmit }: LoginPageProps) {
                 </p>
               )}
 
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  className="text-xs font-semibold text-blue-700 hover:underline"
-                >
-                  Esqueceu a senha?
-                </button>
-              </div>
+                <div className="flex justify-end">
+                  <Link
+                    to="/esqueceu-senha"
+                    className="text-xs font-semibold text-blue-700 hover:underline"
+                  >
+                    Esqueceu a senha?
+                  </Link>
+                </div>
 
               <Button
                 type="submit"

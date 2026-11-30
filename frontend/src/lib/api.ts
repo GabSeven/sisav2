@@ -44,14 +44,50 @@ export async function apiFetch<T>(caminho: string, init?: RequestInit): Promise<
     return undefined as T
   }
 
-  return (await resposta.json()) as T
+  const corpo = await resposta.text()
+  return corpo === '' ? (undefined as T) : (JSON.parse(corpo) as T)
 }
 
 async function lerDetalhe(resposta: Response): Promise<string> {
   try {
     const corpo = (await resposta.json()) as { detail?: unknown }
-    if (typeof corpo.detail === 'string') {
+    if (typeof corpo.detail === 'string' && corpo.detail.trim() !== '') {
       return corpo.detail
+    }
+
+    if (Array.isArray(corpo.detail)) {
+      const mensagens = corpo.detail
+        .map((item: unknown) => {
+          if (typeof item === 'string') {
+            return item
+          }
+
+          if (item !== null && typeof item === 'object') {
+            const erro = item as { loc?: unknown; msg?: unknown }
+            if (typeof erro.msg !== 'string') {
+              return null
+            }
+
+            const campos = Array.isArray(erro.loc)
+              ? erro.loc
+                  .filter(
+                    (parte): parte is string | number =>
+                      typeof parte === 'string' || typeof parte === 'number',
+                  )
+                  .filter((parte) => parte !== 'body')
+                  .join('.')
+              : ''
+
+            return campos === '' ? erro.msg : `${campos}: ${erro.msg}`
+          }
+
+          return null
+        })
+        .filter((mensagem): mensagem is string => mensagem !== null)
+
+      if (mensagens.length > 0) {
+        return mensagens.join('; ')
+      }
     }
   } catch {
     // corpo de erro não é JSON
