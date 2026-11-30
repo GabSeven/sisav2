@@ -36,6 +36,7 @@ export interface UsuarioSidebar {
     nome: string
     identificacao: string
     perfil?: string
+    fotoUrl?: string
 }
 
 interface SidebarProps {
@@ -246,17 +247,9 @@ const ITENS_MENU_PROFESSOR: ItemMenuSidebar[] = [
   },
 ]
 
-const USUARIO_PADRAO_POR_PERFIL: Record<PerfilSidebar, Required<UsuarioSidebar>> = {
-  aluno: {
-    nome: 'João Vitor',
-    identificacao: 'ra139617',
-    perfil: 'UEM · Aluno',
-  },
-  professor: {
-    nome: 'Renato Balancieri',
-    identificacao: 'rbalancieri',
-    perfil: 'UEM · Professor',
-  },
+const ROTULO_PERFIL: Record<PerfilSidebar, string> = {
+  aluno: 'UEM · Aluno',
+  professor: 'UEM · Professor',
 }
 
 function obterIniciais(nome: string): string {
@@ -274,10 +267,9 @@ export function Sidebar({
     usuario
 }: SidebarProps) {
     const itensMenu = perfil === 'professor' ? ITENS_MENU_PROFESSOR : ITENS_MENU_ALUNO
-    const dadosPadrao = USUARIO_PADRAO_POR_PERFIL[perfil]
-    const nomeExibido = usuario?.nome ?? dadosPadrao.nome
-    const identificacaoExibida = usuario?.identificacao ?? dadosPadrao.identificacao
-    const subtituloExibido = usuario?.perfil ?? dadosPadrao.perfil
+    const nomeExibido = usuario?.nome ?? 'Usuário'
+    const identificacaoExibida = usuario?.identificacao ?? ''
+    const subtituloExibido = usuario?.perfil ?? ROTULO_PERFIL[perfil]
 
   return (
     <aside className="w-64 min-h-screen bg-[#0F172A] text-slate-300 flex flex-col justify-between shrink-0 select-none">
@@ -330,17 +322,27 @@ export function Sidebar({
       {/* Rodapé do Usuário e Logout */}
       <div className="px-5 py-5 border-t border-slate-800/80">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[#1D4ED8] flex items-center justify-center text-white font-semibold text-sm shrink-0">
-            {obterIniciais(nomeExibido)}
-          </div>
+          {usuario?.fotoUrl ? (
+            <img
+              src={usuario.fotoUrl}
+              alt={`Foto de ${nomeExibido}`}
+              className="w-10 h-10 rounded-full object-cover shrink-0 bg-[#1D4ED8]"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-[#1D4ED8] flex items-center justify-center text-white font-semibold text-sm shrink-0">
+              {obterIniciais(nomeExibido)}
+            </div>
+          )}
 
           <div className="min-w-0">
             <p className="text-sm font-semibold text-white leading-tight truncate">
               {nomeExibido}
             </p>
-            <p className="text-xs text-slate-400 mt-0.5 truncate">
-              @{identificacaoExibida}
-            </p>
+            {identificacaoExibida !== '' && (
+              <p className="text-xs text-slate-400 mt-0.5 truncate">
+                @{identificacaoExibida}
+              </p>
+            )}
           </div>
         </div>
 

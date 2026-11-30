@@ -51,12 +51,12 @@ export function AlunoPerfilPage() {
   const [erroAcao, setErroAcao] = useState<string | null>(null)
 
   const { data: perfil, isPending, error, refetch } = useQuery({
-    queryKey: ['perfil-aluno'],
+    queryKey: ['perfil-usuario'],
     queryFn: buscarPerfil,
   })
 
   const atualizarDados = (novoPerfil: Awaited<ReturnType<typeof buscarPerfil>>) => {
-    queryClient.setQueryData(['perfil-aluno'], novoPerfil)
+    queryClient.setQueryData(['perfil-usuario'], novoPerfil)
     setErroAcao(null)
   }
 

@@ -1,11 +1,12 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { limparSessao } from '@/modules/auth/session'
+import { buscarPerfil } from '@/modules/usuarios/api'
 import { Sidebar } from './SideBar'
 import type { PerfilSidebar, RotaSidebarId, UsuarioSidebar } from './SideBar'
 
 interface LayoutProps {
   perfil: PerfilSidebar
-  usuario?: UsuarioSidebar
 }
 
 const MAPA_ROTAS_SIDEBAR: Record<string, RotaSidebarId> = {
@@ -29,9 +30,26 @@ const MAPA_ROTAS_SIDEBAR: Record<string, RotaSidebarId> = {
   '/professor/mensagens': 'mensagens',
 }
 
-export function Layout({ perfil, usuario }: LayoutProps) {
+export function Layout({ perfil }: LayoutProps) {
   const navigate = useNavigate()
   const location = useLocation()
+  const queryClient = useQueryClient()
+
+  // Mesma chave usada pela tela de perfil: alterações no usuário refletem no Sidebar.
+  const { data: perfilUsuario } = useQuery({
+    queryKey: ['perfil-usuario'],
+    queryFn: buscarPerfil,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const usuario: UsuarioSidebar | undefined = perfilUsuario
+    ? {
+        nome: perfilUsuario.nome,
+        identificacao: perfilUsuario.matricula,
+        perfil: `UEM · ${perfil === 'professor' ? 'Professor' : 'Aluno'}`,
+        fotoUrl: perfilUsuario.foto_url ?? undefined,
+      }
+    : undefined
 
   // Remove barra final (ex: "/aluno/" -> "/aluno") e descobre o item ativo
   const caminhoAtual = location.pathname.replace(/\/+$/, '') || '/'
@@ -39,6 +57,7 @@ export function Layout({ perfil, usuario }: LayoutProps) {
 
   const handleSair = () => {
     limparSessao()
+    queryClient.clear()
     navigate('/login', { replace: true })
   }
 

@@ -1,19 +1,14 @@
 import { apiFetch } from '@/lib/api'
 
-export type PerfilAluno = {
-  nome: string
-  matricula: string
-  curso: string | null
-  email_institucional: string
-  foto_url: string | null
-  telefone: string | null
-  email_alternativo: string | null
-}
-
-export type ContatoAluno = {
-  telefone: string | null
-  email_alternativo: string | null
-}
+export {
+  buscarPerfil,
+  salvarContato,
+  enviarFotoPerfil,
+} from '@/modules/usuarios/api'
+export type {
+  PerfilUsuario as PerfilAluno,
+  ContatoUsuario as ContatoAluno,
+} from '@/modules/usuarios/api'
 
 export type Solicitacao = {
   id: number
@@ -66,26 +61,6 @@ function anexarArquivos(corpo: FormData, arquivos: File[]): void {
   for (const arquivo of arquivos) {
     corpo.append('anexos', arquivo)
   }
-}
-
-export function buscarPerfil(): Promise<PerfilAluno> {
-  return apiFetch<PerfilAluno>('/usuarios/me/perfil')
-}
-
-export function salvarContato(contato: ContatoAluno): Promise<PerfilAluno> {
-  return apiFetch<PerfilAluno>('/usuarios/me/contato', {
-    method: 'PATCH',
-    body: JSON.stringify({ ...contato, confirmado: true }),
-  })
-}
-
-export function enviarFotoPerfil(arquivo: File): Promise<PerfilAluno> {
-  const corpo = new FormData()
-  corpo.append('arquivo', arquivo)
-  return apiFetch<PerfilAluno>('/usuarios/me/foto', {
-    method: 'POST',
-    body: corpo,
-  })
 }
 
 export function listarSolicitacoes(): Promise<ListaSolicitacoes> {
