@@ -15,6 +15,7 @@ import { RedefinirSenhaPage } from '@/modules/auth/RedefinirSenhaPage'
 import { lerSessao, rotaInicialPorPerfil, salvarSessao } from '@/modules/auth/session'
 import { Painel } from '@/modules/painel/Painel'
 import { Layout } from '@/components/Layout'
+import { PainelNotasFaltasAluno } from '@/components/PainelNotasFaltasAluno'
 
 import { ProfessorNotas } from '@/modules/professor/ProfessorNotasPage'
 import { FecharDisciplina } from '@/modules/professor/ProfessorFecharDisciplinaPage'
@@ -81,15 +82,7 @@ export function AppRouter() {
         }
       >
         <Route path="/aluno" element={<AlunoInicio />} />
-        <Route
-          path="/aluno/notas-faltas"
-          element={
-            <Painel
-              titulo="Notas e Faltas"
-              descricao="Boletim acadêmico, médias e projeção de notas."
-            />
-          }
-        />
+        <Route path="/aluno/notas-faltas" element={<PainelNotasFaltasAluno />} />
         <Route
           path="/aluno/horario"
           element={<Painel titulo="Horário de Aulas" descricao="Grade horária do semestre." />}
