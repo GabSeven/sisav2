@@ -42,6 +42,7 @@ class LimiteFaltasDisciplina(BaseModel):
 
 
 class LimitesFaltasResponse(BaseModel):
+    semestre: str
     em_alerta: int
     excedidas: int
     disciplinas: list[LimiteFaltasDisciplina]

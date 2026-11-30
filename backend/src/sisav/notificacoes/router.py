@@ -5,6 +5,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sisav.academico.models import Disciplina, Matricula, RegistroFrequencia, Turma
+from sisav.academico.routers.grade import semestre_atual
 from sisav.academico.services.frequencia import (
     SituacaoFaltas,
     limite_de_faltas,
@@ -82,14 +83,19 @@ async def marcar_notificacoes_lidas(
 async def consultar_limites_faltas(
     db: Annotated[AsyncSession, Depends(get_db)],
     usuario_id: Annotated[int, Depends(get_current_user_id)],
-    semestre: Annotated[str | None, Query(description="Ex.: 2026.1")] = None,
+    semestre: Annotated[
+        str | None,
+        Query(pattern=r"^\d{4}\.[12]$", description="Ex.: 2026.1"),
+    ] = None,
 ) -> LimitesFaltasResponse:
     """Faltas do aluno em cada turma aberta, comparadas ao limite (H007).
 
     Situação: `excedido` acima do limite; `alerta` a partir de 75% do limite.
-    Somente leitura: a criação da notificação fica com a regra da T007.1.
+    Sem `semestre`, consulta o corrente. Somente leitura: a criação da
+    notificação fica com a regra da T007.1.
     """
     await _exigir_aluno(usuario_id, db)
+    semestre = semestre or semestre_atual()
 
     total_faltas = func.coalesce(func.sum(RegistroFrequencia.faltas), 0)
     query = (
@@ -110,8 +116,7 @@ async def consultar_limites_faltas(
             Turma.id, Turma.codigo, Turma.semestre, Disciplina.nome, Disciplina.carga_horaria
         )
     )
-    if semestre is not None:
-        query = query.where(Turma.semestre == semestre)
+    query = query.where(Turma.semestre == semestre)
 
     disciplinas: list[LimiteFaltasDisciplina] = []
     for turma_id, codigo, sem, nome, carga, total in (await db.execute(query)).all():
@@ -132,6 +137,7 @@ async def consultar_limites_faltas(
     disciplinas.sort(key=lambda d: (-d.percentual_do_limite, d.disciplina))
 
     return LimitesFaltasResponse(
+        semestre=semestre,
         em_alerta=sum(d.situacao == SituacaoFaltas.ALERTA for d in disciplinas),
         excedidas=sum(d.situacao == SituacaoFaltas.EXCEDIDO for d in disciplinas),
         disciplinas=disciplinas,

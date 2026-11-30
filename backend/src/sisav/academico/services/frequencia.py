@@ -33,9 +33,16 @@ def percentual_do_limite(total_faltas: int, limite: int) -> float:
 
 
 def situacao_faltas(total_faltas: int, limite: int) -> SituacaoFaltas:
-    """Excedido acima do limite; alerta a partir de 75% do limite."""
+    """Excedido acima do limite; alerta a partir do percentual exibido de 75%.
+
+    Classifica com o mesmo percentual arredondado devolvido por
+    ``percentual_do_limite`` para não exibir ``75.0`` com situação ``regular``.
+    """
     if total_faltas > limite:
         return SituacaoFaltas.EXCEDIDO
-    if total_faltas > 0 and total_faltas * 100 >= limite * GATILHO_ALERTA_PERCENTUAL:
+    if (
+        total_faltas > 0
+        and percentual_do_limite(total_faltas, limite) >= GATILHO_ALERTA_PERCENTUAL
+    ):
         return SituacaoFaltas.ALERTA
     return SituacaoFaltas.REGULAR
