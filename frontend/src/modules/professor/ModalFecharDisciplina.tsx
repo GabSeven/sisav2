@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 interface ModalFecharDisciplinaProps {
   isOpen: boolean
-  nomeDisciplina?: string
-  totalAlunos?: number
+  nomeDisciplina: string
+  totalAlunos: number
+  avisos?: string[]
+  erro?: string | null
   onClose: () => void
   onConfirmarFechamento: () => void
   isLoading?: boolean
@@ -11,19 +13,26 @@ interface ModalFecharDisciplinaProps {
 
 export function ModalFecharDisciplina({
   isOpen,
-  nomeDisciplina = 'Construção de Software 1',
-  totalAlunos = 32,
+  nomeDisciplina,
+  totalAlunos,
+  avisos = [],
+  erro = null,
   onClose,
   onConfirmarFechamento,
   isLoading = false,
 }: ModalFecharDisciplinaProps) {
   const [cienteRegras, setCienteRegras] = useState(false)
 
+  // Cada abertura exige uma nova confirmação explícita.
+  useEffect(() => {
+    if (isOpen) setCienteRegras(false)
+  }, [isOpen])
+
   if (!isOpen) return null
   const podeConfirmar = cienteRegras
 
   const handleConfirmar = () => {
-    if (podeConfirmar) {
+    if (podeConfirmar && !isLoading) {
       onConfirmarFechamento()
     }
   }
@@ -69,6 +78,27 @@ export function ModalFecharDisciplina({
           </p>
         </div>
 
+        {/* Avisos calculados a partir dos dados da API */}
+        {avisos.length > 0 && (
+          <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
+            <p className="mb-1.5 font-bold uppercase tracking-wider">Atenção antes de fechar</p>
+            <ul className="list-inside list-disc space-y-1">
+              {avisos.map((aviso) => (
+                <li key={aviso}>{aviso}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {erro !== null && erro.trim() !== '' && (
+          <p
+            role="alert"
+            className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700"
+          >
+            {erro}
+          </p>
+        )}
+
         {/* Passo de Confirmação (Apenas Checkbox) */}
         <div className="mb-6">
           <label className="flex cursor-pointer select-none items-start gap-3">
@@ -76,7 +106,8 @@ export function ModalFecharDisciplina({
               type="checkbox"
               checked={cienteRegras}
               onChange={(e) => setCienteRegras(e.target.checked)}
-              className="mt-0.5 h-4 w-4 cursor-pointer rounded border-slate-300 accent-[#DC2626] focus:ring-[#DC2626]"
+              disabled={isLoading}
+              className="mt-0.5 h-4 w-4 cursor-pointer rounded border-slate-300 accent-[#DC2626] focus:ring-[#DC2626] disabled:cursor-not-allowed"
             />
             <span className="text-xs leading-relaxed text-slate-700">
               Estou ciente de que revisei todas as notas e faltas da turma e confirmo o encerramento da disciplina.
