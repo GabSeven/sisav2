@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router'
 
 import { AlunoInicio } from '@/modules/aluno/AlunoInicioPage'
 import { login, type Credenciais } from '@/modules/auth/api'
+import { ProfessorNotas } from '@/modules/professor/ProfessorNotasPage'
 import { LoginPage } from '@/modules/auth/LoginPage'
 import { lerSessao, rotaInicialPorPerfil, salvarSessao } from '@/modules/auth/session'
 import { Painel } from '@/modules/painel/Painel'
@@ -98,10 +99,7 @@ export function AppRouter() {
           path="/professor/turmas"
           element={<Painel titulo="Minhas Turmas" descricao="Turmas atribuídas no semestre." />}
         />
-        <Route
-          path="/professor/notas"
-          element={<Painel titulo="Lançar Notas" descricao="Registro de avaliações por turma." />}
-        />
+        <Route path="/professor/notas" element={<ProfessorNotas />} />
         <Route
           path="/professor/faltas"
           element={<Painel titulo="Lançar Faltas" descricao="Chamada e controle de frequência." />}
