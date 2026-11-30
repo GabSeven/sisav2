@@ -1,126 +1,128 @@
 import { useState } from 'react'
-import { AvisoPrototipo } from '@/components/AvisoPrototipo'
-import { Header } from '@/components/header'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
-interface TurmaProfessor {
-  id: string
-  nome: string
-  codigo: string
-  serie: string
-  turno: string
-  campus: string
-  totalAlunos: number
-}
-
-interface NotificacaoResumo {
-  id: number
-  titulo: string
-  descricao: string
-  data: string
-  lida: boolean
-}
-
-const PROFESSOR_MOCK = {
-  nome: 'Renato Balancieri',
-  codigo: 'P-1234',
-  departamento: 'Departamento de Informática',
-  semestre: '2026/2',
-}
-
-const TURMAS_PROFESSOR_MOCK: TurmaProfessor[] = [
-  {
-    id: '1',
-    nome: 'Construção de Software',
-    codigo: '9793/01',
-    serie: '3º Ano',
-    turno: 'Matutino',
-    campus: 'Sede',
-    totalAlunos: 32,
-  },
-  {
-    id: '2',
-    nome: 'Construção de Software 2',
-    codigo: '9793/02',
-    serie: '4º Ano',
-    turno: 'Noturno',
-    campus: 'Sede',
-    totalAlunos: 28,
-  },
-  {
-    id: '3',
-    nome: 'Construção de Software 3',
-    codigo: '9793/03',
-    serie: '4º Ano',
-    turno: 'Matutino',
-    campus: 'Sede',
-    totalAlunos: 18,
-  },
-]
-
-const NOTIFICACOES_MOCK: NotificacaoResumo[] = [
-  {
-    id: 1,
-    titulo: 'Pendência de lançamento de nota',
-    descricao:
-      'A Avaliação 2 da turma Construção de Software (9793/01) possui 1 aluno pendente.',
-    data: '28/10/2026',
-    lida: false,
-  },
-  {
-    id: 2,
-    titulo: 'Prazo de fechamento de diário',
-    descricao:
-      'O encerramento das notas de Construção de Software 2 vence em 3 dias.',
-    data: '25/10/2026',
-    lida: false,
-  },
-  {
-    id: 3,
-    titulo: 'Chamada registrada com sucesso',
-    descricao:
-      'A frequência da turma Construção de Software (9793/01) foi salva no sistema.',
-    data: '20/08/2026',
-    lida: true,
-  },
-  {
-    id: 4,
-    titulo: 'Solicitação de atividade domiciliar',
-    descricao:
-      'Um novo afastamento foi deferido para aluno da turma Construção de Software.',
-    data: '15/08/2026',
-    lida: true,
-  },
-]
+import { Header, type NotificacaoItem } from '@/components/header'
+import { buscarPerfil } from '@/modules/usuarios/api'
+import {
+  agruparTurmas,
+  formatarDataHora,
+  listarAlunosTurma,
+  listarNotificacoesProfessor,
+  listarTurmasProfessor,
+  marcarNotificacoesLidas,
+  tipoParaHeader,
+} from './api'
 
 export function ProfessorInicioPage() {
+  const queryClient = useQueryClient()
   const [busca, setBusca] = useState('')
 
-  const totalTurmas = TURMAS_PROFESSOR_MOCK.length
-  const totalAlunos = TURMAS_PROFESSOR_MOCK.reduce(
-    (acc, turma) => acc + turma.totalAlunos,
-    0,
+  const {
+    data: grade,
+    isPending: carregandoTurmas,
+    error: erroTurmas,
+    refetch: recarregarTurmas,
+  } = useQuery({
+    queryKey: ['turmas-professor'],
+    queryFn: listarTurmasProfessor,
+  })
+
+  const {
+    data: notificacoesApi,
+    isPending: carregandoNotificacoes,
+    error: erroNotificacoes,
+    refetch: recarregarNotificacoes,
+  } = useQuery({
+    queryKey: ['notificacoes-professor'],
+    queryFn: listarNotificacoesProfessor,
+  })
+
+  // Mesma chave do Layout: nome e foto do professor vêm do perfil da API.
+  const { data: perfil } = useQuery({
+    queryKey: ['perfil-usuario'],
+    queryFn: buscarPerfil,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const turmas = grade ? agruparTurmas(grade.aulas) : []
+
+  const consultasAlunos = useQueries({
+    queries: turmas.map((turma) => ({
+      queryKey: ['alunos-turma', turma.id],
+      queryFn: () => listarAlunosTurma(turma.id),
+    })),
+  })
+
+  const alunosIndisponiveis = consultasAlunos.some((consulta) => consulta.isError)
+  const totalAlunos = alunosIndisponiveis
+    ? null
+    : consultasAlunos.reduce(
+        (total, consulta) => total + (consulta.data?.alunos.length ?? 0),
+        0,
+      )
+
+  async function marcarComoLida(id: number) {
+    await marcarNotificacoesLidas([id])
+    await queryClient.invalidateQueries({ queryKey: ['notificacoes-professor'] })
+  }
+
+  async function marcarTodasComoLidas() {
+    await marcarNotificacoesLidas()
+    await queryClient.invalidateQueries({ queryKey: ['notificacoes-professor'] })
+  }
+
+  if (carregandoTurmas) {
+    return <p className="px-8 py-10 text-sm text-slate-500">Carregando painel...</p>
+  }
+
+  if (erroTurmas || !grade) {
+    return (
+      <div className="px-8 py-10 text-sm text-red-600">
+        <p>Não foi possível carregar suas turmas.</p>
+        <button
+          type="button"
+          onClick={() => void recarregarTurmas()}
+          className="mt-2 cursor-pointer font-semibold underline"
+        >
+          Tentar novamente
+        </button>
+      </div>
+    )
+  }
+
+  const notificacoes: NotificacaoItem[] = (notificacoesApi?.notificacoes ?? []).map(
+    (item) => ({
+      id: item.id,
+      titulo: item.titulo,
+      descricao: item.mensagem,
+      data: formatarDataHora(item.criada_em),
+      lida: item.lida,
+      tipo: tipoParaHeader(item.tipo),
+    }),
   )
-  const totalNaoLidas = NOTIFICACOES_MOCK.filter((n) => !n.lida).length
 
   const termo = busca.trim().toLowerCase()
   const turmasFiltradas =
     termo === ''
-      ? TURMAS_PROFESSOR_MOCK
-      : TURMAS_PROFESSOR_MOCK.filter(
-          (t) =>
-            t.nome.toLowerCase().includes(termo) ||
-            t.codigo.toLowerCase().includes(termo) ||
-            t.turno.toLowerCase().includes(termo),
+      ? turmas
+      : turmas.filter(
+          (turma) =>
+            turma.nome.toLowerCase().includes(termo) ||
+            turma.codigo.toLowerCase().includes(termo) ||
+            turma.dia.toLowerCase().includes(termo) ||
+            turma.sala.toLowerCase().includes(termo),
         )
 
   const notificacoesFiltradas =
     termo === ''
-      ? NOTIFICACOES_MOCK
-      : NOTIFICACOES_MOCK.filter(
-          (n) =>
-            n.titulo.toLowerCase().includes(termo) ||
-            n.descricao.toLowerCase().includes(termo),
+      ? notificacoes
+      : notificacoes.filter(
+          (item) =>
+            item.titulo.toLowerCase().includes(termo) ||
+            item.descricao.toLowerCase().includes(termo),
         )
+
+  const naoLidas = notificacoesApi?.nao_lidas ?? 0
 
   return (
     <div className="min-h-screen bg-[#F1F5F9]">
@@ -130,55 +132,56 @@ export function ProfessorInicioPage() {
         perfil="professor"
         busca={busca}
         onBuscaChange={setBusca}
+        notificacoes={notificacoes}
+        onMarcarComoLida={marcarComoLida}
+        onMarcarTodasComoLidas={marcarTodasComoLidas}
       />
 
       <main className="space-y-6 px-8 py-6">
-        <AvisoPrototipo descricao="As turmas, métricas e notificações são de demonstração." />
-
         {/* Banner Escuro de Boas-Vindas */}
         <section className="rounded-2xl bg-[#0F172A] px-8 py-7 text-white shadow-sm">
-          <p className="text-xs font-medium text-slate-400">
-            Bem-vindo, professor!
-          </p>
+          <p className="text-xs font-medium text-slate-400">Bem-vindo, professor!</p>
           <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-white">
-            {PROFESSOR_MOCK.nome}
+            {perfil?.nome ?? 'Professor'}
           </h2>
           <p className="mt-2 text-xs font-medium text-slate-400">
-            {PROFESSOR_MOCK.departamento}
+            {perfil?.matricula
+              ? `UEM · ${perfil.matricula}`
+              : 'UEM · Professor'}
           </p>
         </section>
 
         {/* Cards de Métricas (KPIs) */}
         <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-            <p className="text-xs font-semibold text-slate-500">
-              Turmas Ativas
-            </p>
+            <p className="text-xs font-semibold text-slate-500">Turmas Ativas</p>
             <p className="mt-2 font-display text-3xl font-bold text-[#1D4ED8]">
-              {totalTurmas}
+              {turmas.length}
             </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
-            <p className="text-xs font-semibold text-slate-500">
-              Total de Alunos
-            </p>
+            <p className="text-xs font-semibold text-slate-500">Total de Alunos</p>
             <p className="mt-2 font-display text-3xl font-bold text-[#0D9488]">
-              {totalAlunos}
+              {totalAlunos === null ? '-' : totalAlunos}
+            </p>
+            <p className="mt-1 text-[11px] font-medium text-slate-400">
+              {totalAlunos === null ? 'indisponível' : 'matriculados nas turmas'}
             </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
             <p className="text-xs font-semibold text-slate-500">Notificações</p>
             <p className="mt-2 font-display text-3xl font-bold text-[#D97706]">
-              {totalNaoLidas}
+              {naoLidas}
             </p>
+            <p className="mt-1 text-[11px] font-medium text-slate-400">não lidas</p>
           </div>
 
           <div className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
             <p className="text-xs font-semibold text-slate-500">Semestre</p>
             <p className="mt-2 font-display text-3xl font-bold text-slate-600">
-              {PROFESSOR_MOCK.semestre}
+              {grade.semestre.replace('.', '/')}
             </p>
           </div>
         </section>
@@ -187,45 +190,52 @@ export function ProfessorInicioPage() {
         <section className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-6 py-4">
             <h3 className="font-display text-base font-semibold text-slate-900">
-              Minhas Turmas — {PROFESSOR_MOCK.semestre}
+              Minhas Turmas — {grade.semestre.replace('.', '/')}
             </h3>
           </div>
 
           {turmasFiltradas.length === 0 ? (
             <div className="px-6 py-8 text-center text-sm text-slate-400">
-              Nenhuma turma encontrada para "{busca}".
+              {turmas.length === 0
+                ? 'Nenhuma turma alocada neste semestre.'
+                : `Nenhuma turma encontrada para "${busca}".`}
             </div>
           ) : (
             <ul className="divide-y divide-slate-100">
-              {turmasFiltradas.map((turma) => (
-                <li
-                  key={turma.id}
-                  className="flex items-center justify-between gap-4 px-6 py-4.5 transition-colors hover:bg-slate-50/70"
-                >
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h4 className="text-sm font-semibold text-slate-800">
-                        {turma.nome}
-                      </h4>
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
-                        {turma.codigo}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-400">
-                      {turma.serie} · {turma.turno} · {turma.campus}
-                    </p>
-                  </div>
+              {turmasFiltradas.map((turma) => {
+                const consultaAlunos = consultasAlunos.find(
+                  (consulta) => consulta.data?.turma_id === turma.id,
+                )
+                const quantidadeAlunos = consultaAlunos?.data?.alunos.length
 
-                  <div className="text-right">
-                    <p className="font-display text-lg font-semibold text-slate-800">
-                      {turma.totalAlunos}
-                    </p>
-                    <p className="text-[11px] font-medium text-slate-400">
-                      alunos
-                    </p>
-                  </div>
-                </li>
-              ))}
+                return (
+                  <li
+                    key={turma.id}
+                    className="flex items-center justify-between gap-4 px-6 py-4.5 transition-colors hover:bg-slate-50/70"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <h4 className="text-sm font-semibold text-slate-800">
+                          {turma.nome}
+                        </h4>
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+                          {turma.codigo}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {turma.dia} · {turma.horario} · Sala {turma.sala}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <p className="font-display text-lg font-semibold text-slate-800">
+                        {quantidadeAlunos ?? '-'}
+                      </p>
+                      <p className="text-[11px] font-medium text-slate-400">alunos</p>
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
           )}
         </section>
@@ -238,9 +248,26 @@ export function ProfessorInicioPage() {
             </h3>
           </div>
 
-          {notificacoesFiltradas.length === 0 ? (
+          {carregandoNotificacoes ? (
+            <p className="px-6 py-8 text-center text-sm text-slate-400">
+              Carregando notificações...
+            </p>
+          ) : erroNotificacoes ? (
+            <div className="px-6 py-8 text-center text-sm text-red-600">
+              <p>Não foi possível carregar as notificações.</p>
+              <button
+                type="button"
+                onClick={() => void recarregarNotificacoes()}
+                className="mt-2 cursor-pointer font-semibold underline"
+              >
+                Tentar novamente
+              </button>
+            </div>
+          ) : notificacoesFiltradas.length === 0 ? (
             <div className="px-6 py-8 text-center text-sm text-slate-400">
-              Nenhuma notificação encontrada para "{busca}".
+              {notificacoes.length === 0
+                ? 'Nenhuma notificação por aqui.'
+                : `Nenhuma notificação encontrada para "${busca}".`}
             </div>
           ) : (
             <ul className="divide-y divide-slate-100">
@@ -267,9 +294,7 @@ export function ProfessorInicioPage() {
                     >
                       {item.titulo}
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {item.descricao}
-                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">{item.descricao}</p>
                     <p className="mt-1 text-[11px] font-medium text-slate-400">
                       {item.data}
                     </p>
