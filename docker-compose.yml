@@ -36,6 +36,8 @@ services:
       SMTP_FROM: "${SMTP_FROM:-SISAV <nao-responder@uem.br>}"
       SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
       SMTP_TIMEOUT_S: ${SMTP_TIMEOUT_S:-10}
+      PASSWORD_RESET_URL: ${PASSWORD_RESET_URL:-http://localhost:5173/redefinir-senha#token={token}}
+      MOSTRAR_LINK_RECUPERACAO: ${MOSTRAR_LINK_RECUPERACAO:-false}
     volumes:
       - ./backend:/app
     ports:
