@@ -519,7 +519,7 @@ export function FecharDisciplina() {
             <section className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">
               <div className="border-b border-slate-100 px-6 py-4">
                 <h2 className="font-display text-base font-bold text-slate-900">
-                  {estaFechada ? 'Consolidação Final' : 'Prévia da Consolidação'} —{' '}
+                  {estaFechada ? 'Consolidação Final' : 'Prévia da Consolidação'} -{' '}
                   {turmaAtual.nome} ({turmaAtual.codigo})
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">

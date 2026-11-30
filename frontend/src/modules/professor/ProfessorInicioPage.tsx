@@ -154,7 +154,7 @@ export function ProfessorInicioPage() {
         <section className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-sm">
           <div className="border-b border-slate-100 px-6 py-4">
             <h3 className="font-display text-base font-semibold text-slate-900">
-              Minhas Turmas — {grade.semestre.replace('.', '/')}
+              Minhas Turmas - {grade.semestre.replace('.', '/')}
             </h3>
           </div>
 
