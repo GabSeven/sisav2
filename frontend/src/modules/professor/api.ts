@@ -15,27 +15,6 @@ export type GradeProfessor = {
   aulas: AulaProfessor[]
 }
 
-export type TipoNotificacao =
-  | 'PRAZO'
-  | 'INSTITUCIONAL'
-  | 'AVISO_PROFESSOR'
-  | 'LIMITE_FALTAS'
-  | 'MENSAGEM'
-
-export type NotificacaoProfessor = {
-  id: number
-  titulo: string
-  mensagem: string
-  tipo: TipoNotificacao
-  lida: boolean
-  criada_em: string
-}
-
-export type ListaNotificacoesProfessor = {
-  nao_lidas: number
-  notificacoes: NotificacaoProfessor[]
-}
-
 export type TurmaProfessor = {
   id: number
   codigo: string
@@ -57,19 +36,6 @@ const DIAS_SEMANA: Record<string, string> = {
 
 export function listarTurmasProfessor(): Promise<GradeProfessor> {
   return apiFetch<GradeProfessor>('/academico/professores/me/turmas')
-}
-
-export function listarNotificacoesProfessor(): Promise<ListaNotificacoesProfessor> {
-  return apiFetch<ListaNotificacoesProfessor>('/notificacoes/professor')
-}
-
-export function marcarNotificacoesLidas(
-  ids?: number[],
-): Promise<{ atualizadas: number }> {
-  return apiFetch<{ atualizadas: number }>('/notificacoes/marcar-lidas', {
-    method: 'PATCH',
-    body: JSON.stringify(ids ? { notificacao_ids: ids } : {}),
-  })
 }
 
 export function listarAlunosTurma(
@@ -95,19 +61,4 @@ export function agruparTurmas(aulas: AulaProfessor[]): TurmaProfessor[] {
     }
   }
   return [...turmas.values()]
-}
-
-export function formatarDataHora(valor: string): string {
-  const data = new Date(valor)
-  if (Number.isNaN(data.getTime())) return valor
-  return new Intl.DateTimeFormat('pt-BR', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(data)
-}
-
-export function tipoParaHeader(
-  tipo: TipoNotificacao,
-): 'frequencia' | 'aviso' {
-  return tipo === 'LIMITE_FALTAS' ? 'frequencia' : 'aviso'
 }

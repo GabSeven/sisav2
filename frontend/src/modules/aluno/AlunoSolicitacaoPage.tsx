@@ -80,7 +80,6 @@ export function AlunoSolicitacoesPage() {
         titulo="Solicitações"
         subtitulo="Gerencie suas solicitações acadêmicas"
         perfil="aluno"
-        notificacoes={[]}
       />
 
       {isPending ? (

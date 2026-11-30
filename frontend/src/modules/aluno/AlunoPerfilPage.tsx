@@ -121,7 +121,6 @@ export function AlunoPerfilPage() {
         titulo="Perfil"
         subtitulo="Seus dados pessoais e acadêmicos"
         perfil="aluno"
-        notificacoes={[]}
       />
 
       {isPending ? (

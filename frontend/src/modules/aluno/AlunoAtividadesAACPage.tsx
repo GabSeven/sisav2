@@ -69,7 +69,6 @@ export function AlunoAtividadesAACPage() {
         perfil="aluno"
         busca={busca}
         onBuscaChange={setBusca}
-        notificacoes={[]}
       />
 
       {isPending ? (

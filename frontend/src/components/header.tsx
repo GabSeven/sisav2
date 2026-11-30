@@ -1,69 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Bell, CheckCheck, Search } from 'lucide-react'
 
-export interface NotificacaoItem {
-  id: number
-  titulo: string
-  descricao: string
-  data: string
-  lida: boolean
-  tipo?: 'nota' | 'solicitacao' | 'frequencia' | 'aviso'
-}
+import {
+  useNotificacoes,
+} from '@/modules/notificacoes/useNotificacoes'
+import type { NotificacaoItem } from '@/modules/notificacoes/api'
 
-const NOTIFICACOES_ALUNO_MOCK: NotificacaoItem[] = [
-  {
-    id: 1,
-    titulo: 'Alerta de Frequência (75% do limite)',
-    descricao:
-      'Você atingiu 13 de 17 faltas permitidas em Construção de Software. Atenção para não reprovar por falta.',
-    data: 'Agora mesmo',
-    lida: false,
-    tipo: 'frequencia',
-  },
-  {
-    id: 2,
-    titulo: 'Nota lançada em Algoritmos em Grafos',
-    descricao: 'A nota da Avaliação 2 (8.1) já está disponível no boletim.',
-    data: 'Hoje, 14:30',
-    lida: false,
-    tipo: 'nota',
-  },
-  {
-    id: 3,
-    titulo: 'Solicitação Deferida',
-    descricao: 'Seu pedido de Atestado de Matrícula foi aprovado pela secretaria.',
-    data: 'Ontem, 16:15',
-    lida: true,
-    tipo: 'solicitacao',
-  },
-]
-
-const NOTIFICACOES_PROFESSOR_MOCK: NotificacaoItem[] = [
-  {
-    id: 101,
-    titulo: 'Prazo de fechamento de diário',
-    descricao: 'O encerramento da turma Construção de Software 1 (6894) vence em 3 dias.',
-    data: 'Hoje, 10:15',
-    lida: false,
-    tipo: 'aviso',
-  },
-  {
-    id: 102,
-    titulo: 'Pendência de nota na turma 6894',
-    descricao: 'O aluno Lucas Oliveira (RA: 139901) ainda está sem nota lançada na AV2.',
-    data: 'Ontem, 18:40',
-    lida: false,
-    tipo: 'nota',
-  },
-  {
-    id: 103,
-    titulo: 'Chamada salva com sucesso',
-    descricao: 'Frequência da turma Algoritmos em Grafos (6890) registrada no sistema.',
-    data: '24/11/2026',
-    lida: true,
-    tipo: 'frequencia',
-  },
-]
+export type { NotificacaoItem } from '@/modules/notificacoes/api'
 
 interface HeaderProps {
   titulo: string
@@ -88,25 +31,20 @@ export function Header({
   onMarcarComoLida,
   onMarcarTodasComoLidas,
 }: HeaderProps) {
-  const notificacoesBase =
-    notificacoes ??
-    (perfil === 'professor' ? NOTIFICACOES_PROFESSOR_MOCK : NOTIFICACOES_ALUNO_MOCK)
+  // Telas que já recebem notificações da própria API não precisam de outra consulta.
+  const notificacoesExplicitas = notificacoes !== undefined
+  const notificacoesApi = useNotificacoes(perfil, {
+    enabled: !notificacoesExplicitas,
+  })
+
+  const notificacoesBase = notificacoes ?? notificacoesApi.notificacoes
 
   const [abaNotificacoesAberta, setAbaNotificacoesAberta] = useState(false)
-  const [listaNotificacoes, setListaNotificacoes] = useState<NotificacaoItem[]>(notificacoesBase)
+  const [lidasLocalmente, setLidasLocalmente] = useState<Set<number>>(() => new Set())
   const [filtroAba, setFiltroAba] = useState<'todas' | 'nao_lidas'>('todas')
 
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  // Sincroniza a lista quando o perfil ou os dados vindos da API mudarem
-  useEffect(() => {
-    setListaNotificacoes(
-      notificacoes ??
-        (perfil === 'professor' ? NOTIFICACOES_PROFESSOR_MOCK : NOTIFICACOES_ALUNO_MOCK),
-    )
-  }, [perfil, notificacoes])
-
-  // Fecha a aba ao clicar fora dela
   useEffect(() => {
     function handleClickFora(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -117,35 +55,60 @@ export function Header({
     return () => document.removeEventListener('mousedown', handleClickFora)
   }, [])
 
-  const totalNaoLidas = listaNotificacoes.filter((n) => !n.lida).length
+  const listaNotificacoes = useMemo(
+    () =>
+      notificacoesBase.map((item) =>
+        lidasLocalmente.has(item.id) ? { ...item, lida: true } : item,
+      ),
+    [notificacoesBase, lidasLocalmente],
+  )
+
+  const totalNaoLidas = listaNotificacoes.filter((item) => !item.lida).length
 
   const notificacoesExibidas =
     filtroAba === 'nao_lidas'
-      ? listaNotificacoes.filter((n) => !n.lida)
+      ? listaNotificacoes.filter((item) => !item.lida)
       : listaNotificacoes
 
   async function handleMarcarComoLida(id: number) {
-    const alvo = listaNotificacoes.find((n) => n.id === id)
+    const alvo = listaNotificacoes.find((item) => item.id === id)
     if (!alvo || alvo.lida) return
 
-    // Atualização otimista na interface
-    setListaNotificacoes((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, lida: true } : item)),
-    )
+    setLidasLocalmente((anteriores) => new Set(anteriores).add(id))
 
-    // Dispara persistência na API caso o callback tenha sido passado
-    if (onMarcarComoLida) {
-      await onMarcarComoLida(id)
+    try {
+      const persistir = onMarcarComoLida ?? notificacoesApi.marcarComoLida
+      await persistir(id)
+    } catch {
+      setLidasLocalmente((anteriores) => {
+        const proximas = new Set(anteriores)
+        proximas.delete(id)
+        return proximas
+      })
     }
   }
 
   async function handleMarcarTodasComoLidas() {
-    if (totalNaoLidas === 0) return
+    const naoLidasIds = listaNotificacoes
+      .filter((item) => !item.lida)
+      .map((item) => item.id)
+    if (naoLidasIds.length === 0) return
 
-    setListaNotificacoes((prev) => prev.map((item) => ({ ...item, lida: true })))
+    setLidasLocalmente((anteriores) => {
+      const proximas = new Set(anteriores)
+      for (const id of naoLidasIds) proximas.add(id)
+      return proximas
+    })
 
-    if (onMarcarTodasComoLidas) {
-      await onMarcarTodasComoLidas()
+    try {
+      const persistir = onMarcarTodasComoLidas ?? notificacoesApi.marcarTodasComoLidas
+      await persistir()
+    } catch {
+      setLidasLocalmente((anteriores) => {
+        const proximas = new Set(anteriores)
+        for (const id of naoLidasIds) proximas.delete(id)
+        return proximas
+      })
     }
   }
 
@@ -156,9 +119,7 @@ export function Header({
           {titulo}
         </h1>
         {subtitulo && (
-          <p className="mt-0.5 text-xs font-medium text-slate-400">
-            {subtitulo}
-          </p>
+          <p className="mt-0.5 text-xs font-medium text-slate-400">{subtitulo}</p>
         )}
       </div>
 
@@ -170,7 +131,7 @@ export function Header({
             <input
               type="text"
               value={busca}
-              onChange={(e) => onBuscaChange(e.target.value)}
+              onChange={(event) => onBuscaChange(event.target.value)}
               placeholder={placeholderBusca}
               className="w-full rounded-xl border border-slate-200/80 bg-[#F1F5F9]/70 py-2 pl-10 pr-4 text-sm text-slate-700 placeholder:text-slate-400 transition-colors focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
             />
@@ -253,7 +214,22 @@ export function Header({
 
               {/* Lista de Notificações */}
               <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
-                {notificacoesExibidas.length === 0 ? (
+                {notificacoesApi.isPending && !notificacoesExplicitas ? (
+                  <div className="px-5 py-10 text-center text-xs text-slate-400">
+                    Carregando notificações...
+                  </div>
+                ) : notificacoesApi.error && !notificacoesExplicitas ? (
+                  <div className="px-5 py-10 text-center text-xs text-red-600">
+                    <p>Não foi possível carregar as notificações.</p>
+                    <button
+                      type="button"
+                      onClick={() => void notificacoesApi.refetch()}
+                      className="mt-2 cursor-pointer font-semibold underline"
+                    >
+                      Tentar novamente
+                    </button>
+                  </div>
+                ) : notificacoesExibidas.length === 0 ? (
                   <div className="px-5 py-10 text-center text-xs text-slate-400">
                     Nenhuma notificação por aqui.
                   </div>
@@ -265,7 +241,7 @@ export function Header({
                     return (
                       <div
                         key={item.id}
-                        onClick={() => handleMarcarComoLida(item.id)}
+                        onClick={() => void handleMarcarComoLida(item.id)}
                         className={`flex cursor-pointer items-start gap-3.5 px-5 py-3.5 transition-colors ${
                           item.lida
                             ? 'bg-white hover:bg-slate-50/70'

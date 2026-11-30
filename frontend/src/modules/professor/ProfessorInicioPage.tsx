@@ -1,20 +1,12 @@
 import { useState } from 'react'
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 
-import { Header, type NotificacaoItem } from '@/components/header'
+import { Header } from '@/components/header'
+import { useNotificacoes } from '@/modules/notificacoes/useNotificacoes'
 import { buscarPerfil } from '@/modules/usuarios/api'
-import {
-  agruparTurmas,
-  formatarDataHora,
-  listarAlunosTurma,
-  listarNotificacoesProfessor,
-  listarTurmasProfessor,
-  marcarNotificacoesLidas,
-  tipoParaHeader,
-} from './api'
+import { agruparTurmas, listarAlunosTurma, listarTurmasProfessor } from './api'
 
 export function ProfessorInicioPage() {
-  const queryClient = useQueryClient()
   const [busca, setBusca] = useState('')
 
   const {
@@ -28,14 +20,12 @@ export function ProfessorInicioPage() {
   })
 
   const {
-    data: notificacoesApi,
+    notificacoes,
+    naoLidas,
     isPending: carregandoNotificacoes,
     error: erroNotificacoes,
     refetch: recarregarNotificacoes,
-  } = useQuery({
-    queryKey: ['notificacoes-professor'],
-    queryFn: listarNotificacoesProfessor,
-  })
+  } = useNotificacoes('professor')
 
   // Mesma chave do Layout: nome e foto do professor vêm do perfil da API.
   const { data: perfil } = useQuery({
@@ -61,16 +51,6 @@ export function ProfessorInicioPage() {
         0,
       )
 
-  async function marcarComoLida(id: number) {
-    await marcarNotificacoesLidas([id])
-    await queryClient.invalidateQueries({ queryKey: ['notificacoes-professor'] })
-  }
-
-  async function marcarTodasComoLidas() {
-    await marcarNotificacoesLidas()
-    await queryClient.invalidateQueries({ queryKey: ['notificacoes-professor'] })
-  }
-
   if (carregandoTurmas) {
     return <p className="px-8 py-10 text-sm text-slate-500">Carregando painel...</p>
   }
@@ -89,17 +69,6 @@ export function ProfessorInicioPage() {
       </div>
     )
   }
-
-  const notificacoes: NotificacaoItem[] = (notificacoesApi?.notificacoes ?? []).map(
-    (item) => ({
-      id: item.id,
-      titulo: item.titulo,
-      descricao: item.mensagem,
-      data: formatarDataHora(item.criada_em),
-      lida: item.lida,
-      tipo: tipoParaHeader(item.tipo),
-    }),
-  )
 
   const termo = busca.trim().toLowerCase()
   const turmasFiltradas =
@@ -122,8 +91,6 @@ export function ProfessorInicioPage() {
             item.descricao.toLowerCase().includes(termo),
         )
 
-  const naoLidas = notificacoesApi?.nao_lidas ?? 0
-
   return (
     <div className="min-h-screen bg-[#F1F5F9]">
       <Header
@@ -132,9 +99,6 @@ export function ProfessorInicioPage() {
         perfil="professor"
         busca={busca}
         onBuscaChange={setBusca}
-        notificacoes={notificacoes}
-        onMarcarComoLida={marcarComoLida}
-        onMarcarTodasComoLidas={marcarTodasComoLidas}
       />
 
       <main className="space-y-6 px-8 py-6">

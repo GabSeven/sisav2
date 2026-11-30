@@ -152,7 +152,7 @@ export function ProfessorNotas() {
 
   return (
     <div className="min-h-screen bg-[#F1F5F9]">
-      <Header titulo="Lançar Notas" perfil="professor" notificacoes={[]} />
+      <Header titulo="Lançar Notas" perfil="professor" />
 
       <main className="space-y-6 px-8 py-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
