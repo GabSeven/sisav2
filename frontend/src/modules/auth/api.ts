@@ -10,6 +10,7 @@ export type Credenciais = {
 export type Sessao = {
   accessToken: string
   perfil: Perfil
+  usuarioId: number
 }
 
 type RespostaLogin = {
@@ -24,7 +25,22 @@ export async function login({ nomeDeUsuario, senha }: Credenciais): Promise<Sess
     body: JSON.stringify({ nome_de_usuario: nomeDeUsuario, senha }),
   })
 
-  return { accessToken: resposta.access_token, perfil: resposta.perfil }
+  const partes = resposta.access_token.split('.')
+  const payload = JSON.parse(
+    decodeURIComponent(
+      window
+        .atob(partes[1].replace(/-/g, '+').replace(/_/g, '/'))
+        .split('')
+        .map((caractere) => `%${caractere.charCodeAt(0).toString(16).padStart(2, '0')}`)
+        .join(''),
+    ),
+  ) as { sub: string }
+
+  return {
+    accessToken: resposta.access_token,
+    perfil: resposta.perfil,
+    usuarioId: Number(payload.sub),
+  }
 }
 
 export async function solicitarRecuperacaoSenha(identificador: string): Promise<void> {

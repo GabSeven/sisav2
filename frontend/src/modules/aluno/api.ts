@@ -98,3 +98,54 @@ export function criarAtividadeAAC(dados: {
   anexarArquivos(corpo, dados.arquivos)
   return apiFetch<AtividadeAAC>('/aac', { method: 'POST', body: corpo })
 }
+
+export type AulaHorario = {
+  id_turma: number
+  codigo_turma: string
+  nome_disciplina: string
+  sala: string
+  dia_semana: string
+  horario_inicio: string
+  horario_fim: string
+}
+
+export type GradeHorario = {
+  semestre: string
+  aulas: AulaHorario[]
+}
+
+export function listarHorarioAluno(
+  ano: number,
+  semestre: number,
+): Promise<GradeHorario> {
+  return apiFetch<GradeHorario>(
+    `/academico/alunos/me/horario?semestre=${ano}.${semestre}`,
+  )
+}
+
+export type HistoricoDisciplina = {
+  turma_id: number
+  codigo_turma: string
+  disciplina: string
+  ano_letivo: number
+  semestre: string
+  carga_horaria: number
+  media_final: number
+  situacao: 'Aprovado' | 'Exame Final' | 'Reprovado' | 'Em Curso'
+}
+
+export type HistoricoAno = {
+  ano: number
+  disciplinas: HistoricoDisciplina[]
+}
+
+export type HistoricoEscolar = {
+  aluno_id: number
+  media_global: number | null
+  total_disciplinas: number
+  anos: HistoricoAno[]
+}
+
+export function listarHistoricoAluno(): Promise<HistoricoEscolar> {
+  return apiFetch<HistoricoEscolar>('/academico/alunos/me/historico')
+}

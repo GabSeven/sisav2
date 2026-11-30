@@ -67,6 +67,36 @@ export function listarTurmasProfessor(): Promise<GradeProfessor> {
   return apiFetch<GradeProfessor>('/academico/professores/me/turmas')
 }
 
+export type AlunoRisco = {
+  matricula_id: number
+  aluno_id: number
+  nome: string
+  media_parcial: number | null
+  total_faltas: number
+  limite_faltas: number
+  situacao: 'Regular' | 'Em exame' | 'Reprovado por falta' | 'Reprovado' | 'Sem notas'
+  em_risco: boolean
+}
+
+export type ListaAlunosRisco = {
+  turma_id: number
+  disciplina: string
+  codigo_turma: string
+  total_alunos: number
+  em_exame: number
+  reprovados_por_falta: number
+  alunos: AlunoRisco[]
+}
+
+export function listarAlunosRisco(
+  turmaId: number,
+  somenteRisco = true,
+): Promise<ListaAlunosRisco> {
+  return apiFetch<ListaAlunosRisco>(
+    `/academico/turmas/${turmaId}/alunos-risco?somente_risco=${somenteRisco}`,
+  )
+}
+
 export type AlunoTurma = {
   matricula_id: number
   aluno_id: number

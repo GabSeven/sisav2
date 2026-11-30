@@ -26,6 +26,11 @@ import { ProfessorAlunosAfastadosPage } from '@/modules/professor/ProfessorAluno
 import { AlunoPerfilPage } from '@/modules/aluno/AlunoPerfilPage'
 import { ProfessorInicioPage } from '@/modules/professor/ProfessorInicioPage'
 import { GestorInicioPage } from '@/modules/gestor/GestorInicioPage'
+import { ProfessorTurmasPage } from '@/modules/professor/ProfessorTurmasPage'
+import { ProfessorAlunosRiscoPage } from '@/modules/professor/ProfessorAlunosRiscoPage'
+import { AlunoHorarioPage } from '@/modules/aluno/AlunoHorarioPage'
+import { AlunoHistoricoPage } from '@/modules/aluno/AlunoHistoricoPage'
+import { MensagensPage } from '@/modules/mensagens/MensagensPage'
 
 function RequireAuth({
   children,
@@ -86,18 +91,18 @@ export function AppRouter() {
         <Route path="/aluno/notas-faltas" element={<PainelNotasFaltasAluno />} />
         <Route
           path="/aluno/horario"
-          element={<Painel titulo="Horário de Aulas" descricao="Grade horária do semestre." />}
+          element={<AlunoHorarioPage />}
         />
         <Route
           path="/aluno/historico"
-          element={<Painel titulo="Histórico Escolar" descricao="Notas e Faltas das disciplinas cursadas." />}
+          element={<AlunoHistoricoPage />}
         />
 
         <Route path="/aluno/atividades" element={<AlunoAtividadesAACPage />} />
         <Route path="/aluno/solicitacoes" element={<AlunoSolicitacoesPage />} />
         <Route
           path="/aluno/mensagens"
-          element={<Painel titulo="Mensagens" descricao="Comunicados e mensagens de Alunos e Professores" />}
+          element={<MensagensPage perfil="aluno" />}
         />
         <Route path="/aluno/perfil" element={<AlunoPerfilPage />} />
       </Route>
@@ -114,7 +119,7 @@ export function AppRouter() {
 
         <Route
           path="/professor/turmas"
-          element={<Painel titulo="Minhas Turmas" descricao="Turmas atribuídas no semestre." />}
+          element={<ProfessorTurmasPage />}
         />
 
         <Route path="/professor/notas" element={<ProfessorNotas />} />
@@ -125,7 +130,7 @@ export function AppRouter() {
         />
         <Route
           path="/professor/alunos-risco"
-          element={<Painel titulo="Alunos em Risco" descricao="Alertas de reprovação por nota ou falta." />}
+          element={<ProfessorAlunosRiscoPage />}
         />
 
         <Route path="/professor/fechar-disciplina" element={<FecharDisciplina />} />
@@ -135,7 +140,7 @@ export function AppRouter() {
         />
         <Route
           path="/professor/mensagens"
-          element={<Painel titulo="Mensagens" descricao="Comunicação com as turmas." />}
+          element={<MensagensPage perfil="professor" />}
         />
       </Route>
 
