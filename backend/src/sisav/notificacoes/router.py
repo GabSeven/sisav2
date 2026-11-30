@@ -12,9 +12,10 @@ from sisav.academico.services.frequencia import (
     percentual_do_limite,
     situacao_faltas,
 )
+from sisav.academico.services.permissoes import get_professor_atual
 from sisav.auth.dependencies import get_current_user_id
 from sisav.core.db import get_db
-from sisav.notificacoes.models import Notificacao
+from sisav.notificacoes.models import Notificacao, TipoNotificacao
 from sisav.notificacoes.schemas import (
     LimiteFaltasDisciplina,
     LimitesFaltasResponse,
@@ -54,6 +55,29 @@ async def listar_notificacoes_aluno(
 
     return ListaNotificacoesResponse(
         nao_lidas=nao_lidas,
+        notificacoes=[NotificacaoResponse.model_validate(item) for item in itens],
+    )
+
+
+@router.get("/professor", response_model=ListaNotificacoesResponse)
+async def listar_notificacoes_professor(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    professor: Annotated[Usuario, Depends(get_professor_atual)],
+    tipo: Annotated[TipoNotificacao | None, Query()] = None,
+) -> ListaNotificacoesResponse:
+    """Notificações do professor, opcionalmente filtradas por tipo (H016).
+
+    `nao_lidas` considera o filtro aplicado: sem tipo, vale para todas as
+    notificações do professor; com tipo, vale só para as daquele tipo.
+    """
+    query = select(Notificacao).where(Notificacao.usuario_id == professor.id)
+    if tipo is not None:
+        query = query.where(Notificacao.tipo == tipo)
+    query = query.order_by(Notificacao.criada_em.desc(), Notificacao.id.desc())
+
+    itens = (await db.execute(query)).scalars().all()
+    return ListaNotificacoesResponse(
+        nao_lidas=sum(1 for item in itens if not item.lida),
         notificacoes=[NotificacaoResponse.model_validate(item) for item in itens],
     )
 
