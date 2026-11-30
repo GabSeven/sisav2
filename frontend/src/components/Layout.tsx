@@ -1,4 +1,5 @@
 import { Outlet, useLocation, useNavigate } from 'react-router'
+import { limparSessao } from '../modules/auth/session'
 import { Sidebar } from './SideBar'
 import type { PerfilSidebar, RotaSidebarId, UsuarioSidebar } from './SideBar'
 
@@ -37,7 +38,7 @@ export function Layout({ perfil, usuario }: LayoutProps) {
   const itemAtivo: RotaSidebarId = MAPA_ROTAS_SIDEBAR[caminhoAtual] ?? 'inicio'
 
   const handleSair = () => {
-    localStorage.removeItem('@SISAV:token')
+    limparSessao()
     navigate('/login')
   }
 
