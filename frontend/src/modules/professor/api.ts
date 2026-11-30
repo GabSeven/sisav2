@@ -67,12 +67,71 @@ export function listarTurmasProfessor(): Promise<GradeProfessor> {
   return apiFetch<GradeProfessor>('/academico/professores/me/turmas')
 }
 
+export type AlunoTurma = {
+  matricula_id: number
+  aluno_id: number
+  nome: string
+  nome_de_usuario: string
+}
+
 export function listarAlunosTurma(
   turmaId: number,
-): Promise<{ turma_id: number; alunos: unknown[] }> {
-  return apiFetch<{ turma_id: number; alunos: unknown[] }>(
+): Promise<{ turma_id: number; alunos: AlunoTurma[] }> {
+  return apiFetch<{ turma_id: number; alunos: AlunoTurma[] }>(
     `/avaliacao-frequencia/turmas/${turmaId}/alunos`,
   )
+}
+
+export type AlunoFrequencia = {
+  matricula_id: number
+  nome_aluno: string
+  total_faltas: number
+  faltas_no_bloco: number
+  limite_faltas: number
+  percentual_faltas: number
+  excedeu_limite: boolean
+}
+
+export type FaltasTurma = {
+  turma_id: number
+  data: string
+  horario_inicio: string
+  horario_fim: string
+  alunos: AlunoFrequencia[]
+}
+
+export type RegistrarFaltasPayload = {
+  data: string
+  horario_inicio: string
+  horario_fim: string
+  aulas_no_dia: number
+  registros: { matricula_id: number; faltas: number }[]
+}
+
+export function consultarFaltas(
+  turmaId: number,
+  data: string,
+  horarioInicio: string,
+  horarioFim: string,
+): Promise<FaltasTurma> {
+  const consulta = new URLSearchParams({
+    data,
+    horario_inicio: horarioInicio,
+    horario_fim: horarioFim,
+  })
+  return apiFetch<FaltasTurma>(
+    `/avaliacao-frequencia/turmas/${turmaId}/faltas?${consulta.toString()}`,
+  )
+}
+
+export function registrarFaltas(
+  turmaId: number,
+  corpo: RegistrarFaltasPayload,
+): Promise<FaltasTurma> {
+  return apiFetch<FaltasTurma>(`/avaliacao-frequencia/turmas/${turmaId}/faltas`, {
+    method: 'PUT',
+    body: JSON.stringify(corpo),
+  })
 }
 
 export function agruparTurmas(aulas: AulaProfessor[]): TurmaProfessor[] {

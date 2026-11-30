@@ -1,222 +1,204 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CheckCircle2 } from 'lucide-react'
+
 import { Header } from '@/components/header'
-import { AvisoPrototipo } from '@/components/AvisoPrototipo'
+import {
+  consultarFaltas,
+  listarAlunosTurma,
+  listarTurmasProfessor,
+  registrarFaltas,
+  type AlunoFrequencia,
+  type AulaProfessor,
+} from './api'
 
-export interface Aluno {
-  id: number
-  nome: string
-  ra: string
-  faltasAcumuladas: number
+function dataDeHoje(): string {
+  const hoje = new Date()
+  const mes = String(hoje.getMonth() + 1).padStart(2, '0')
+  const dia = String(hoje.getDate()).padStart(2, '0')
+  return `${hoje.getFullYear()}-${mes}-${dia}`
 }
 
-export interface TurmaChamada {
-  id: number
-  nome: string
-  ano: string
-  aulasPorDia: number
-  alunos: Aluno[]
-}
-
-const TURMAS_MOCK: TurmaChamada[] = [
-  {
-    id: 1,
-    nome: 'Construção de Software 1',
-    ano: '2026/2 · 3° Ano',
-    aulasPorDia: 2,
-    alunos: [
-      { id: 1, nome: 'João Vitor', ra: '139617', faltasAcumuladas: 6 },
-      { id: 2, nome: 'Maria Silva', ra: '139822', faltasAcumuladas: 2 },
-      { id: 3, nome: 'Pedro Santos', ra: '138410', faltasAcumuladas: 9 },
-      { id: 4, nome: 'Ana Costa', ra: '140115', faltasAcumuladas: 4 },
-    ],
-  },
-  {
-    id: 2,
-    nome: 'Algoritmos em Grafos',
-    ano: '2026/2 · 3° Ano',
-    aulasPorDia: 3,
-    alunos: [
-      { id: 1, nome: 'João Vitor', ra: '139617', faltasAcumuladas: 4 },
-      { id: 5, nome: 'Lucas Oliveira', ra: '139901', faltasAcumuladas: 0 },
-    ],
-  },
-]
-
-interface TabelaChamadaProps {
-  turmas?: TurmaChamada[]
-}
-
-export function TabelaChamada({ turmas = TURMAS_MOCK }: TabelaChamadaProps) {
-  const [turmaSelecionada, setTurmaSelecionada] = useState(String(turmas[0]?.id ?? ''))
-  const [dataAula, setDataAula] = useState(new Date().toISOString().split('T')[0])
+export function ProfessorLancarFaltasPage() {
+  const queryClient = useQueryClient()
+  const [turmaId, setTurmaId] = useState<number | null>(null)
+  const [data, setData] = useState(dataDeHoje)
+  const [aulasNoDia, setAulasNoDia] = useState(1)
   const [busca, setBusca] = useState('')
-  const [isSalvando, setIsSalvando] = useState(false)
-  const [feedback, setFeedback] = useState<string | null>(null)
+  const [faltasPorMatricula, setFaltasPorMatricula] = useState<Record<number, number>>({})
+  const [mensagem, setMensagem] = useState<string | null>(null)
 
-  // Armazena a quantidade de faltas por chave "${turmaId}-${dataAula}" -> { [alunoId]: qtdFaltas }
-  // Se o aluno não estiver presente no objeto (undefined), significa que não recebeu falta.
-  const [faltasPorAula, setFaltasPorAula] = useState<Record<string, Record<number, number>>>({})
+  const { data: grade, isPending: carregandoTurmas } = useQuery({
+    queryKey: ['turmas-professor'],
+    queryFn: listarTurmasProfessor,
+  })
 
-  // Turma ativa e alunos derivados diretamente da prop
-  const turmaAtual = turmas.find((t) => String(t.id) === turmaSelecionada) ?? turmas[0]
-  const alunosDaTurma = turmaAtual?.alunos ?? []
-  const aulasPorDiaPadrao = turmaAtual?.aulasPorDia ?? 2
+  const turmas = useMemo(() => {
+    const unicas = new Map<number, AulaProfessor>()
+    for (const aula of grade?.aulas ?? []) {
+      if (!unicas.has(aula.id_turma)) {
+        unicas.set(aula.id_turma, aula)
+      }
+    }
+    return [...unicas.values()]
+  }, [grade])
 
-  // Filtro de busca por nome ou RA
-  const alunosFiltrados = alunosDaTurma.filter(
-    (aluno) =>
-      aluno.nome.toLowerCase().includes(busca.toLowerCase()) ||
-      aluno.ra.includes(busca.trim())
+  useEffect(() => {
+    if (turmaId === null && turmas.length > 0) {
+      setTurmaId(turmas[0].id_turma)
+    }
+  }, [turmas, turmaId])
+
+  const turma = turmas.find((item) => item.id_turma === turmaId)
+  const inicio = turma?.horario_inicio.slice(0, 5) ?? ''
+  const fim = turma?.horario_fim.slice(0, 5) ?? ''
+
+  const {
+    data: faltasTurma,
+    isPending,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['faltas-turma', turmaId, data, inicio, fim],
+    queryFn: () => consultarFaltas(turmaId as number, data, inicio, fim),
+    enabled: turma !== undefined,
+  })
+
+  const { data: infoAlunos } = useQuery({
+    queryKey: ['alunos-turma', turmaId],
+    queryFn: () => listarAlunosTurma(turmaId as number),
+    enabled: turmaId !== null,
+  })
+
+  useEffect(() => {
+    if (!faltasTurma) return
+    const proximas: Record<number, number> = {}
+    let maior = 1
+    for (const aluno of faltasTurma.alunos) {
+      proximas[aluno.matricula_id] = aluno.faltas_no_bloco
+      maior = Math.max(maior, aluno.faltas_no_bloco)
+    }
+    setFaltasPorMatricula(proximas)
+    setAulasNoDia(Math.min(4, maior))
+  }, [faltasTurma])
+
+  useEffect(() => {
+    setMensagem(null)
+  }, [turmaId, data])
+
+  const salvar = useMutation({
+    mutationFn: () => {
+      if (!turma) {
+        throw new Error('Selecione uma turma.')
+      }
+      return registrarFaltas(turma.id_turma, {
+        data,
+        horario_inicio: inicio,
+        horario_fim: fim,
+        aulas_no_dia: aulasNoDia,
+        registros: (faltasTurma?.alunos ?? []).map((aluno) => ({
+          matricula_id: aluno.matricula_id,
+          faltas: faltasPorMatricula[aluno.matricula_id] ?? 0,
+        })),
+      })
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['faltas-turma', turmaId] })
+      setMensagem('Faltas salvas com sucesso.')
+    },
+    onError: (erro) => {
+      setMensagem(
+        erro instanceof Error ? erro.message : 'Não foi possível salvar as faltas.',
+      )
+    },
+  })
+
+  const alunos = faltasTurma?.alunos ?? []
+  const ras = useMemo(
+    () =>
+      new Map(
+        (infoAlunos?.alunos ?? []).map((aluno) => [aluno.matricula_id, aluno.nome_de_usuario]),
+      ),
+    [infoAlunos],
   )
 
-  const chaveAulaAtual = `${turmaAtual?.id}-${dataAula}`
-  const faltasAtuais = faltasPorAula[chaveAulaAtual] ?? {}
+  const termo = busca.trim().toLowerCase()
+  const alunosFiltrados =
+    termo === ''
+      ? alunos
+      : alunos.filter(
+          (aluno) =>
+            aluno.nome_aluno.toLowerCase().includes(termo) ||
+            (ras.get(aluno.matricula_id) ?? '').toLowerCase().includes(termo),
+        )
 
-  // Alterna a falta de um aluno individual, preenchendo com o padrão de aulas da disciplina
-  const toggleFalta = (alunoId: number) => {
-    setFaltasPorAula((prev) => {
-      const atualDaAula = { ...(prev[chaveAulaAtual] ?? {}) }
-
-      if (atualDaAula[alunoId] !== undefined) {
-        delete atualDaAula[alunoId]
-      } else {
-        atualDaAula[alunoId] = aulasPorDiaPadrao
-      }
-
-      return {
-        ...prev,
-        [chaveAulaAtual]: atualDaAula,
-      }
-    })
-  }
-
-  // Atualiza manualmente a quantidade de faltas de um aluno já selecionado
-  const alterarQuantidadeFalta = (alunoId: number, valor: string) => {
-    const numero = parseInt(valor, 10)
-    // Garante que fique entre 1 e o máximo de aulas do dia (ou 1 se apagar o campo temporariamente)
-    const qtdValida = isNaN(numero) ? 1 : Math.max(1, Math.min(numero, aulasPorDiaPadrao))
-
-    setFaltasPorAula((prev) => ({
-      ...prev,
-      [chaveAulaAtual]: {
-        ...(prev[chaveAulaAtual] ?? {}),
-        [alunoId]: qtdValida,
-      },
+  function alternarFalta(matriculaId: number) {
+    setFaltasPorMatricula((anterior) => ({
+      ...anterior,
+      [matriculaId]: (anterior[matriculaId] ?? 0) > 0 ? 0 : aulasNoDia,
     }))
   }
 
-  // Alterna a marcação dos alunos visíveis na lista
+  function alterarQuantidade(matriculaId: number, valor: string) {
+    const numero = Number(valor)
+    const quantidade = Number.isNaN(numero) ? 0 : Math.max(0, Math.min(numero, aulasNoDia))
+    setFaltasPorMatricula((anterior) => ({ ...anterior, [matriculaId]: quantidade }))
+  }
+
   const todosMarcados =
     alunosFiltrados.length > 0 &&
-    alunosFiltrados.every((aluno) => faltasAtuais[aluno.id] !== undefined)
+    alunosFiltrados.every((aluno) => (faltasPorMatricula[aluno.matricula_id] ?? 0) > 0)
 
-  const toggleMarcarTodos = () => {
-    const atualizado = { ...faltasAtuais }
-
-    if (todosMarcados) {
-      alunosFiltrados.forEach((aluno) => {
-        delete atualizado[aluno.id]
-      })
-    } else {
-      alunosFiltrados.forEach((aluno) => {
-        if (atualizado[aluno.id] === undefined) {
-          atualizado[aluno.id] = aulasPorDiaPadrao
-        }
-      })
-    }
-
-    setFaltasPorAula((prev) => ({
-      ...prev,
-      [chaveAulaAtual]: atualizado,
-    }))
-  }
-
-  // Simulação temporária de envio (mock)
-  const handleSalvar = () => {
-    if (!turmaAtual) return
-
-    setIsSalvando(true)
-
-    const registros = alunosDaTurma.map((aluno) => {
-      const faltasRecebidas = faltasAtuais[aluno.id] ?? 0
-      return {
-        alunoId: aluno.id,
-        presente: faltasRecebidas === 0,
-        faltas: faltasRecebidas,
+  function alternarTodos() {
+    setFaltasPorMatricula((anterior) => {
+      const proximo = { ...anterior }
+      for (const aluno of alunosFiltrados) {
+        proximo[aluno.matricula_id] = todosMarcados ? 0 : aulasNoDia
       }
+      return proximo
     })
-
-    setTimeout(() => {
-      console.log('Protótipo - Chamada simulada:', {
-        turmaId: turmaAtual.id,
-        data: dataAula,
-        registros,
-      })
-      setIsSalvando(false)
-      setFeedback('Simulação concluída: as faltas não foram salvas no servidor.')
-    }, 600)
   }
 
-  // Define a cor do contador e da barra lateral de faltas acumuladas (paleta hex)
-  const getFaltaEstilo = (count: number) => {
-    if (count >= 8) return { text: 'text-[#DC2626]', bar: 'bg-[#DC2626]', percent: '85%' }
-    if (count >= 5) return { text: 'text-[#D97706]', bar: 'bg-[#D97706]', percent: '60%' }
-    return {
-      text: 'text-[#16A34A]',
-      bar: 'bg-[#16A34A]',
-      percent: `${Math.min(count * 15 + 10, 45)}%`,
-    }
-  }
-
-  if (!turmaAtual) {
-    return (
-      <div className="min-h-screen bg-[#F1F5F9] text-slate-800">
-        <Header
-          titulo="Lançar Faltas"
-          subtitulo="Registro de frequência por data de aula"
-        />
-        <main className="p-6 text-sm text-slate-500">Nenhuma turma disponível.</main>
-      </div>
-    )
+  function corDaBarra(aluno: AlunoFrequencia): string {
+    const limite = aluno.limite_faltas
+    const percentual =
+      limite > 0
+        ? Math.round((aluno.total_faltas / limite) * 100)
+        : aluno.total_faltas > 0
+          ? 100
+          : 0
+    if (aluno.excedeu_limite) return 'bg-[#DC2626]'
+    if (percentual >= 75) return 'bg-[#D97706]'
+    return 'bg-[#16A34A]'
   }
 
   return (
     <div className="min-h-screen bg-[#F1F5F9] text-slate-800">
       <Header
         titulo="Lançar Faltas"
-        subtitulo="Registro de frequência por data de aula"
-        perfil='professor'
+        subtitulo="Registro de frequência por data e bloco de aula"
+        perfil="professor"
         busca={busca}
         onBuscaChange={setBusca}
       />
 
       <main className="space-y-6 px-8 py-6">
-        <AvisoPrototipo descricao="A chamada usa turmas e alunos de demonstração; salvar apenas simula o envio." />
-        {feedback !== null && (
-          <p
-            role="status"
-            className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800"
-          >
-            {feedback}
-          </p>
-        )}
-
-        {/* Card de Filtros e Ação */}
-        <div className="mb-4 rounded-xl border border-slate-100 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-slate-100 bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-6">
+            <div className="flex flex-wrap items-end gap-6">
               <div>
                 <label className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   TURMA
                 </label>
                 <select
-                  value={String(turmaAtual.id)}
-                  onChange={(e) => setTurmaSelecionada(e.target.value)}
+                  value={turmaId ?? ''}
+                  onChange={(event) => setTurmaId(Number(event.target.value))}
                   className="w-64 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 focus:border-[#1D4ED8] focus:outline-none"
                 >
-                  {turmas.map((turma) => (
-                    <option key={turma.id} value={String(turma.id)}>
-                      {turma.nome}
+                  <option value="">Selecione a turma</option>
+                  {turmas.map((item) => (
+                    <option key={item.id_turma} value={item.id_turma}>
+                      {item.codigo_turma} — {item.nome_disciplina}
                     </option>
                   ))}
                 </select>
@@ -228,118 +210,205 @@ export function TabelaChamada({ turmas = TURMAS_MOCK }: TabelaChamadaProps) {
                 </label>
                 <input
                   type="date"
-                  value={dataAula}
-                  onChange={(e) => setDataAula(e.target.value)}
+                  value={data}
+                  onChange={(event) => setData(event.target.value)}
                   className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 focus:border-[#1D4ED8] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  AULAS NO DIA
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={4}
+                  value={aulasNoDia}
+                  onChange={(event) => {
+                    const numero = Number(event.target.value)
+                    setAulasNoDia(Number.isNaN(numero) ? 1 : Math.max(1, Math.min(numero, 4)))
+                  }}
+                  className="w-24 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 focus:border-[#1D4ED8] focus:outline-none"
                 />
               </div>
             </div>
 
             <button
               type="button"
-              onClick={handleSalvar}
-              disabled={isSalvando}
-              className="cursor-pointer rounded-lg bg-[#1D4ED8] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
+              onClick={() => salvar.mutate()}
+              disabled={turma === undefined || alunos.length === 0 || salvar.isPending}
+              className="cursor-pointer rounded-lg bg-[#1D4ED8] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSalvando ? 'Salvando...' : 'Salvar Faltas'}
+              {salvar.isPending ? 'Salvando...' : 'Salvar Faltas'}
             </button>
           </div>
+
+          {turma && (
+            <p className="mt-3 text-xs text-slate-400">
+              Bloco {inicio} - {fim} · {turma.sala} · {turma.dia_semana}
+            </p>
+          )}
         </div>
 
-        {/* Subtítulo da Lista */}
-        <p className="mb-3 px-1 text-xs font-semibold text-slate-500">
-          <span className="font-semibold text-slate-900">{turmaAtual.nome}</span> · {turmaAtual.ano} · {alunosDaTurma.length} alunos
-        </p>
+        {mensagem && (
+          <p
+            role="status"
+            className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800"
+          >
+            {mensagem}
+          </p>
+        )}
 
-        {/* Card Principal da Lista */}
-        <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 p-5">
-            <h2 className="text-sm font-semibold text-slate-900">Lista de Chamada</h2>
+        {carregandoTurmas || (turma && isPending) ? (
+          <p className="text-sm text-slate-500">Carregando chamada...</p>
+        ) : turma === undefined ? (
+          <p className="text-sm text-slate-500">Selecione uma turma para começar.</p>
+        ) : error || !faltasTurma ? (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+            <p>
+              {error instanceof Error
+                ? error.message
+                : 'Não foi possível carregar as faltas desta turma.'}
+            </p>
             <button
               type="button"
-              onClick={toggleMarcarTodos}
-              className="cursor-pointer text-xs font-semibold text-[#1D4ED8] transition-colors hover:text-blue-800"
+              onClick={() => void refetch()}
+              className="mt-2 cursor-pointer font-semibold underline"
             >
-              {todosMarcados ? 'Desmarcar todos' : 'Marcar todos como falta'}
+              Tentar novamente
             </button>
           </div>
+        ) : (
+          <>
+            <p className="px-1 text-xs font-semibold text-slate-500">
+              <span className="font-semibold text-slate-900">{turma.nome_disciplina}</span> ·{' '}
+              {turma.codigo_turma} · {alunos.length} alunos
+            </p>
 
-          <div className="divide-y divide-slate-100">
-            {alunosFiltrados.length === 0 ? (
-              <div className="px-5 py-8 text-center text-sm text-slate-400">
-                Nenhum aluno encontrado para os filtros selecionados.
+            <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
+              <div className="flex items-center justify-between border-b border-slate-100 p-5">
+                <h2 className="text-sm font-semibold text-slate-900">Lista de Chamada</h2>
+                <button
+                  type="button"
+                  onClick={alternarTodos}
+                  className="cursor-pointer text-xs font-semibold text-[#1D4ED8] transition-colors hover:text-blue-800"
+                >
+                  {todosMarcados ? 'Desmarcar todos' : 'Marcar todos como falta'}
+                </button>
               </div>
-            ) : (
-              alunosFiltrados.map((aluno) => {
-                const quantidadeFaltas = faltasAtuais[aluno.id]
-                const estaComFalta = quantidadeFaltas !== undefined
-                const estiloFalta = getFaltaEstilo(aluno.faltasAcumuladas)
 
-                return (
-                  <div
-                    key={aluno.id}
-                    onClick={() => toggleFalta(aluno.id)}
-                    className={`flex cursor-pointer select-none items-center justify-between px-5 py-4 transition-colors ${
-                      estaComFalta ? 'bg-blue-50/40 hover:bg-blue-50/70' : 'hover:bg-slate-50/70'
-                    }`}
-                  >
-                    <div className="flex items-center gap-4">
-                      <input
-                        type="checkbox"
-                        checked={estaComFalta}
-                        onChange={() => {}}
-                        className="h-5 w-5 cursor-pointer rounded border-slate-300 accent-[#1D4ED8] focus:ring-[#1D4ED8]"
-                      />
-                      <div>
-                        <h3 className="text-sm font-semibold text-slate-800">{aluno.nome}</h3>
-                        <p className="mt-0.5 text-xs font-medium text-slate-400">RA: {aluno.ra}</p>
-                      </div>
-                    </div>
+              <div className="divide-y divide-slate-100">
+                {alunosFiltrados.length === 0 ? (
+                  <p className="px-5 py-8 text-center text-sm text-slate-400">
+                    {alunos.length === 0
+                      ? 'Nenhum aluno matriculado nesta turma.'
+                      : `Nenhum aluno encontrado para "${busca}".`}
+                  </p>
+                ) : (
+                  alunosFiltrados.map((aluno) => {
+                    const quantidade = faltasPorMatricula[aluno.matricula_id] ?? 0
+                    const estaComFalta = quantidade > 0
+                    const limite = aluno.limite_faltas
 
-                    <div className="flex items-center gap-6">
-                      {/* Campo numérico que aparece apenas quando o aluno está marcado */}
-                      {estaComFalta && (
-                        <div
-                          onClick={(e) => e.stopPropagation()}
-                          className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1 shadow-2xs"
-                        >
-                          <label
-                            htmlFor={`faltas-aluno-${aluno.id}`}
-                            className="text-xs font-medium text-slate-500"
-                          >
-                            Qtd. faltas:
-                          </label>
+                    return (
+                      <div
+                        key={aluno.matricula_id}
+                        className={`flex flex-col justify-between gap-4 px-5 py-4 transition-colors sm:flex-row sm:items-center ${
+                          estaComFalta ? 'bg-blue-50/40' : 'hover:bg-slate-50/70'
+                        }`}
+                      >
+                        <div className="flex items-center gap-4">
                           <input
-                            id={`faltas-aluno-${aluno.id}`}
-                            type="number"
-                            min={1}
-                            max={aulasPorDiaPadrao}
-                            value={quantidadeFaltas}
-                            onChange={(e) => alterarQuantidadeFalta(aluno.id, e.target.value)}
-                            className="w-12 rounded border border-slate-200 px-1.5 py-0.5 text-center text-sm font-semibold text-[#1D4ED8] focus:border-[#1D4ED8] focus:outline-none"
+                            type="checkbox"
+                            checked={estaComFalta}
+                            onChange={() => alternarFalta(aluno.matricula_id)}
+                            aria-label={`Falta para ${aluno.nome_aluno}`}
+                            className="h-5 w-5 cursor-pointer rounded border-slate-300 accent-[#1D4ED8] focus:ring-[#1D4ED8]"
                           />
+                          <div>
+                            <h3 className="text-sm font-semibold text-slate-800">
+                              {aluno.nome_aluno}
+                            </h3>
+                            <p className="mt-0.5 text-xs font-medium text-slate-400">
+                              {ras.get(aluno.matricula_id)
+                                ? `RA: ${ras.get(aluno.matricula_id)}`
+                                : `Matrícula ${aluno.matricula_id}`}
+                            </p>
+                          </div>
                         </div>
-                      )}
 
-                      {/* Indicador de faltas acumuladas */}
-                      <div className="flex w-24 flex-col items-end gap-1.5">
-                        <span className={`text-xs font-semibold ${estiloFalta.text}`}>
-                          {aluno.faltasAcumuladas} faltas
-                        </span>
-                        <div className="h-1 w-12 overflow-hidden rounded-full bg-slate-100">
-                          <div
-                            className={`h-full rounded-full ${estiloFalta.bar}`}
-                            style={{ width: estiloFalta.percent }}
-                          />
+                        <div className="flex flex-wrap items-center gap-4">
+                          {estaComFalta && (
+                            <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1 shadow-2xs">
+                              <label
+                                htmlFor={`faltas-aluno-${aluno.matricula_id}`}
+                                className="text-xs font-medium text-slate-500"
+                              >
+                                Qtd. faltas:
+                              </label>
+                              <input
+                                id={`faltas-aluno-${aluno.matricula_id}`}
+                                type="number"
+                                min={0}
+                                max={aulasNoDia}
+                                value={quantidade}
+                                onChange={(event) =>
+                                  alterarQuantidade(aluno.matricula_id, event.target.value)
+                                }
+                                className="w-12 rounded border border-slate-200 px-1.5 py-0.5 text-center text-sm font-semibold text-[#1D4ED8] focus:border-[#1D4ED8] focus:outline-none"
+                              />
+                            </div>
+                          )}
+
+                          <div className="flex w-36 flex-col items-end gap-1.5">
+                            <span
+                              className={`text-xs font-semibold ${
+                                aluno.excedeu_limite
+                                  ? 'text-[#DC2626]'
+                                  : 'text-slate-600'
+                              }`}
+                            >
+                              {aluno.total_faltas} / {limite} faltas
+                            </span>
+                            <div className="h-1 w-28 overflow-hidden rounded-full bg-slate-100">
+                              <div
+                                className={`h-full rounded-full ${corDaBarra(aluno)}`}
+                                style={{
+                                  width: `${
+                                    limite > 0
+                                      ? Math.min(100, Math.round((aluno.total_faltas / limite) * 100))
+                                      : aluno.total_faltas > 0
+                                        ? 100
+                                        : 0
+                                  }%`,
+                                }}
+                              />
+                            </div>
+                            <span className="text-[11px] text-slate-400">
+                              {aluno.percentual_faltas.toFixed(1)}% da carga
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </div>
-                )
-              })
-            )}
-          </div>
-        </div>
+                    )
+                  })
+                )}
+              </div>
+            </div>
+
+            <section className="rounded-2xl border border-blue-200/70 bg-blue-50/60 px-6 py-4">
+              <p className="flex items-center gap-2 text-sm font-bold text-[#1D4ED8]">
+                <CheckCircle2 className="h-4 w-4" />
+                Registro por bloco de aula
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#1D4ED8]/80">
+                Cada data e horário formam um bloco independente. Desmarcar um aluno zera as
+                faltas daquele bloco; o total acumulado é recalculado pelo servidor.
+              </p>
+            </section>
+          </>
+        )}
       </main>
     </div>
   )

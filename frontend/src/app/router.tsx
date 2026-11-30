@@ -18,7 +18,7 @@ import { Layout } from '@/components/Layout'
 
 import { ProfessorNotas } from '@/modules/professor/ProfessorNotasPage'
 import { FecharDisciplina } from '@/modules/professor/ProfessorFecharDisciplinaPage'
-import { TabelaChamada } from '@/modules/professor/ProfessorLancarFaltasPage'
+import { ProfessorLancarFaltasPage } from '@/modules/professor/ProfessorLancarFaltasPage'
 import { AlunoSolicitacoesPage } from '@/modules/aluno/AlunoSolicitacaoPage'
 import { AlunoAtividadesAACPage } from '@/modules/aluno/AlunoAtividadesAACPage'
 import { ProfessorAlunosAfastadosPage } from '@/modules/professor/ProfessorAlunosAfastadosPage'
@@ -124,7 +124,7 @@ export function AppRouter() {
         />
 
         <Route path="/professor/notas" element={<ProfessorNotas />} />
-        <Route path="/professor/faltas" element={<TabelaChamada />} />
+        <Route path="/professor/faltas" element={<ProfessorLancarFaltasPage />} />
         <Route
           path="/professor/alunos-afastados"
           element={<ProfessorAlunosAfastadosPage />}
