@@ -5,14 +5,13 @@ Revises: 3dd65016f16b
 Create Date: 2026-11-25 14:47:00.852095
 
 """
-from typing import Sequence
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 revision: str = '27db76d97d6e'
-down_revision: str | None = '3dd65016f16b'
+down_revision: str | None = '421ea5dd9a19'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
