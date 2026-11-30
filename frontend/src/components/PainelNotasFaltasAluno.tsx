@@ -200,7 +200,7 @@ export function PainelNotasFaltasAluno({
               APROVAÇÕES
             </p>
             <span className="text-3xl font-semibold font-[DM_sans] text-blue-600">
-              {totalAprovacoes}/{disciplinas.length}
+              {totalAprovacoes}/{disciplinasDoPeriodo.length}
             </span>
           </div>
 
