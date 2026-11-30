@@ -127,15 +127,18 @@ export function ModalSolicitarAAC({
     const horasNum = Number(horas)
     if (!atividade.trim() || !tipoSelecionado || isNaN(horasNum) || horasNum <= 0) return
 
-    await onCriar({
-      atividade: atividade.trim(),
-      tipo: tipoSelecionado,
-      horas: horasNum,
-      data: dataAtividade,
-      arquivos: arquivosAnexos,
-    })
-
-    handleFechar()
+    try {
+      await onCriar({
+        atividade: atividade.trim(),
+        tipo: tipoSelecionado,
+        horas: horasNum,
+        data: dataAtividade,
+        arquivos: arquivosAnexos,
+      })
+      handleFechar()
+    } catch {
+      // O erro é exibido pelo componente pai.
+    }
   }
 
   return (

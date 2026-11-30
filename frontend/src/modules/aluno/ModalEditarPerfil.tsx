@@ -37,11 +37,15 @@ export function ModalEditarPerfil({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
 
-    await onSalvar({
-      telefone: telefone.trim(),
-      email_alternativo: emailAlternativo.trim(),
-    })
-    onClose()
+    try {
+      await onSalvar({
+        telefone: telefone.trim(),
+        email_alternativo: emailAlternativo.trim(),
+      })
+      onClose()
+    } catch {
+      // O erro é exibido pelo componente pai.
+    }
   }
 
   return (

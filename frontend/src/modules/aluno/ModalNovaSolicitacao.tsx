@@ -121,13 +121,16 @@ export function ModalNovaSolicitacao({
     e.preventDefault()
     if (!novaDescricao.trim() || !novoTipo) return
 
-    await onCriar({
-      tipo: novoTipo,
-      descricao: novaDescricao.trim(),
-      arquivos: arquivosAnexos,
-    })
-
-    handleFechar()
+    try {
+      await onCriar({
+        tipo: novoTipo,
+        descricao: novaDescricao.trim(),
+        arquivos: arquivosAnexos,
+      })
+      handleFechar()
+    } catch {
+      // O erro é exibido pelo componente pai.
+    }
   }
 
   return (
