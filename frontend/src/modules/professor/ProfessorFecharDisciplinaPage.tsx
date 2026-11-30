@@ -429,7 +429,7 @@ export function FecharDisciplina() {
               <option value="">Selecione a turma</option>
               {turmas.map((turma) => (
                 <option key={turma.id} value={turma.id}>
-                  {turma.codigo} — {turma.nome}
+                  {turma.codigo} - {turma.nome}
                 </option>
               ))}
             </select>

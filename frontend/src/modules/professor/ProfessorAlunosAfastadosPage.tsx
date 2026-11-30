@@ -252,7 +252,7 @@ export function ProfessorAlunosAfastadosPage() {
 
                           {/* Linha 3: Período e Disciplinas */}
                           <p className="text-xs text-slate-400">
-                            Período: {formatarDataAfastamento(aluno.data_inicio)} —{' '}
+                            Período: {formatarDataAfastamento(aluno.data_inicio)} -{' '}
                             {formatarDataAfastamento(aluno.data_fim)} · Disciplinas:{' '}
                             {aluno.disciplinas.join(', ')}
                           </p>

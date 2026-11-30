@@ -198,7 +198,7 @@ export function ProfessorLancarFaltasPage() {
                   <option value="">Selecione a turma</option>
                   {turmas.map((item) => (
                     <option key={item.id_turma} value={item.id_turma}>
-                      {item.codigo_turma} — {item.nome_disciplina}
+                      {item.codigo_turma} - {item.nome_disciplina}
                     </option>
                   ))}
                 </select>

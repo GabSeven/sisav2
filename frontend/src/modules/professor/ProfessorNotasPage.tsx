@@ -170,7 +170,7 @@ export function ProfessorNotas() {
             <option value="">Selecione a turma</option>
             {(grade?.aulas ?? []).map((turma) => (
               <option key={turma.id_turma} value={turma.id_turma}>
-                {turma.codigo_turma} — {turma.nome_disciplina}
+                {turma.codigo_turma} - {turma.nome_disciplina}
               </option>
             ))}
           </select>
