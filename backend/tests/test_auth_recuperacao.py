@@ -1,10 +1,13 @@
+import smtplib
+
 import pytest
 import pytest_asyncio
 
-from sisav.auth import tokens
+from sisav.auth import envio, tokens
 from sisav.auth.envio import get_enviador_link
 from sisav.auth.models import TokenRecuperacao
 from sisav.auth.security import gerar_hash
+from sisav.core.config import Settings
 from sisav.main import app
 from sisav.usuarios.models import Perfil, Usuario
 
@@ -81,6 +84,40 @@ async def test_recuperar_senha_registra_token_e_envia_link(
     assert registro is not None
     assert registro.usuario_id == usuario_recuperacao["id"]
     assert registro.usado_em is None
+
+
+async def test_recuperar_senha_com_falha_smtp_responde_202(
+    client, usuario_recuperacao, monkeypatch
+):
+    settings = Settings(_env_file=None, smtp_host="smtp.exemplo.com")
+    monkeypatch.setattr(envio, "get_settings", lambda: settings)
+
+    class ServidorQueFalha:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def starttls(self):
+            pass
+
+        def login(self, usuario, senha):
+            pass
+
+        def send_message(self, mensagem, to_addrs=None):
+            raise smtplib.SMTPException("falha simulada no SMTP")
+
+    monkeypatch.setattr(smtplib, "SMTP", lambda *args, **kwargs: ServidorQueFalha())
+
+    resposta = await client.post(
+        RECUPERAR_URL, json={"identificador": "alternativo@exemplo.com"}
+    )
+
+    assert resposta.status_code == 202
+    assert resposta.json() == {
+        "mensagem": "Se o e-mail estiver cadastrado, enviaremos um link para redefinir a senha."
+    }
 
 
 async def test_recuperar_senha_inexistente_nao_envia(client, spy_enviador):

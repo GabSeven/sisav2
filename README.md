@@ -24,6 +24,26 @@ make up                # sobe banco + backend + frontend
 | Aplicação | http://localhost:5173 |
 | API docs (Swagger) | http://localhost:8000/docs |
 | Health | http://localhost:8000/health |
+| E-mails de teste (Mailpit) | http://localhost:8025 |
+
+### Recuperação de senha sem e-mail real
+
+O `docker-compose` já sobe o **Mailpit** e configura o backend para usá-lo por
+padrão (`SMTP_HOST=mailpit`, porta `1025`, sem STARTTLS). Nenhuma mensagem sai
+da máquina: todos os e-mails ficam retidos na caixa do Mailpit.
+
+Para testar:
+
+1. Em `/esqueceu-senha`, informe o e-mail do usuário (ex.: `aluno.teste@uem.br`).
+2. Abra http://localhost:8025 e copie o link do e-mail recebido.
+3. Abra o link e defina a nova senha na tela `/redefinir-senha`.
+
+O link vale 30 minutos e só pode ser usado uma vez. A tela de redefinição vem
+do PR do frontend; se ela ainda não estiver no branch em uso, o link cai na
+rota de fallback e volta para `/login`.
+
+Para desativar o Mailpit e usar um servidor SMTP de verdade, basta sobrescrever
+as variáveis `SMTP_*` no `.env` (veja `.env.example`).
 
 ## Comandos úteis
 

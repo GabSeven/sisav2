@@ -32,6 +32,14 @@ class Settings(BaseSettings):
     password_reset_url: str = "http://localhost:5173/redefinir-senha#token={token}"
     mostrar_link_recuperacao: bool = False
 
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "SISAV <nao-responder@uem.br>"
+    smtp_starttls: bool = True
+    smtp_timeout_s: int = 10
+
 _settings: Settings | None = None
 
 
