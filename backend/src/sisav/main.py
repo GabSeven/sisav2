@@ -7,6 +7,7 @@ from sisav.academico.routers.avaliacoes import router as avaliacao_router
 from sisav.academico.routers.fechamento import router as fechamento_router
 from sisav.academico.routers.frequencia import router as frequencia_router
 from sisav.academico.routers.grade import router as academico_router
+from sisav.academico.routers.historico import router as historico_router
 from sisav.academico.routers.risco import router as risco_router
 from sisav.academico.routers.templates import router as template_router
 from sisav.afastamentos.router import router as afastamentos_router
@@ -38,6 +39,7 @@ app.include_router(avaliacao_router, prefix=settings.api_v1_prefix)
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(fechamento_router, prefix=settings.api_v1_prefix)
 app.include_router(frequencia_router, prefix=settings.api_v1_prefix)
+app.include_router(historico_router, prefix=settings.api_v1_prefix)
 app.include_router(usuarios_router, prefix=settings.api_v1_prefix)
 app.include_router(notificacoes_router, prefix=settings.api_v1_prefix)
 app.include_router(template_router, prefix=settings.api_v1_prefix)
