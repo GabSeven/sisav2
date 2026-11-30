@@ -1,27 +1,12 @@
 import { Bell, Check } from 'lucide-react'
 
-export type StatusAfastamento = 'Ativo' | 'Encerrado'
-
-export type TipoAfastamento =
-  | 'Atividade Domiciliar'
-  | 'Afastamento por COVID'
-  | 'Mobilidade Acadêmica'
-
-export interface AlunoAfastado {
-  id: number
-  iniciais: string
-  nome: string
-  ra: string
-  tipo: TipoAfastamento
-  status: StatusAfastamento
-  periodoInicio: string
-  periodoFim: string
-  disciplinas: string[]
-  notificado: boolean
-  dataNotificacao?: string
-  motivoDetalhado: string
-  observacoes?: string
-}
+import {
+  formatarDataAfastamento,
+  iniciaisDoNome,
+  type AlunoAfastado,
+  type StatusAfastamento,
+  type TipoAfastamento,
+} from './api'
 
 const BADGE_TIPO: Record<TipoAfastamento, string> = {
   'Atividade Domiciliar': 'bg-[#FEF3C7] text-[#D97706]',
@@ -37,15 +22,21 @@ const BADGE_STATUS: Record<StatusAfastamento, string> = {
 interface ModalDetalhesAfastamentoProps {
   aluno: AlunoAfastado | null
   onClose: () => void
-  onNotificar: (id: number) => void
+  onNotificar: (id: number) => Promise<void>
+  enviando?: boolean
+  erro?: string | null
 }
 
 export function ModalDetalhesAfastamento({
   aluno,
   onClose,
   onNotificar,
+  enviando = false,
+  erro,
 }: ModalDetalhesAfastamentoProps) {
   if (!aluno) return null
+
+  const avisado = aluno.notificado_em !== null
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
@@ -58,14 +49,14 @@ export function ModalDetalhesAfastamento({
                 aluno.status === 'Ativo' ? 'bg-[#1D4ED8]' : 'bg-slate-400'
               }`}
             >
-              {aluno.iniciais}
+              {iniciaisDoNome(aluno.nome)}
             </div>
             <div>
               <h3 className="font-display text-lg font-bold text-slate-900">
                 {aluno.nome}
               </h3>
               <p className="text-xs font-medium text-slate-400">
-                RA: {aluno.ra}
+                RA: {aluno.matricula}
               </p>
             </div>
           </div>
@@ -92,24 +83,33 @@ export function ModalDetalhesAfastamento({
                 Período de Afastamento
               </p>
               <p className="mt-1 font-semibold text-slate-700">
-                {aluno.periodoInicio} — {aluno.periodoFim}
+                {formatarDataAfastamento(aluno.data_inicio)} —{' '}
+                {formatarDataAfastamento(aluno.data_fim)}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-400">
+                {aluno.status === 'Ativo'
+                  ? `${aluno.dias_restantes} dia(s) restante(s)`
+                  : 'Período encerrado'}
               </p>
             </div>
 
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Status de Notificação
+                Status do Aviso
               </p>
-              {aluno.notificado ? (
+              {avisado ? (
                 <p className="mt-1 inline-flex items-center gap-1 font-semibold text-[#16A34A]">
                   <Check className="h-3.5 w-3.5" />
                   <span>
-                    Notificado {aluno.dataNotificacao ? `em ${aluno.dataNotificacao}` : ''}
+                    Notificado em{' '}
+                    {formatarDataAfastamento(aluno.notificado_em ?? '')}
                   </span>
                 </p>
               ) : (
-                <p className="mt-1 font-semibold text-[#DC2626]">
-                  Pendente de aviso
+                <p className="mt-1 font-semibold text-[#D97706]">
+                  {aluno.status === 'Ativo'
+                    ? 'Aguardando aviso'
+                    : 'Não notificado'}
                 </p>
               )}
             </div>
@@ -118,9 +118,9 @@ export function ModalDetalhesAfastamento({
           <div>
             <p className="font-semibold text-slate-700">Disciplinas Afetadas</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {aluno.disciplinas.map((disc, idx) => (
+              {aluno.disciplinas.map((disc) => (
                 <span
-                  key={idx}
+                  key={disc}
                   className="rounded-lg border border-slate-200/80 bg-slate-50 px-3 py-1 font-medium text-slate-700"
                 >
                   {disc}
@@ -132,7 +132,7 @@ export function ModalDetalhesAfastamento({
           <div>
             <p className="font-semibold text-slate-700">Motivo / Justificativa</p>
             <p className="mt-1 rounded-xl bg-slate-50 p-3 text-slate-600">
-              {aluno.motivoDetalhado}
+              {aluno.motivo}
             </p>
           </div>
 
@@ -146,16 +146,23 @@ export function ModalDetalhesAfastamento({
           )}
         </div>
 
+        {erro && (
+          <p role="alert" className="mt-4 text-xs font-medium text-[#DC2626]">
+            {erro}
+          </p>
+        )}
+
         {/* Rodapé com Ações */}
         <div className="mt-6 flex items-center justify-end gap-3 border-t border-slate-100 pt-3">
-          {!aluno.notificado && (
+          {!avisado && aluno.status === 'Ativo' && (
             <button
               type="button"
-              onClick={() => onNotificar(aluno.id)}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-800"
+              onClick={() => void onNotificar(aluno.id)}
+              disabled={enviando}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Bell className="h-3.5 w-3.5" />
-              <span>Avisar Aluno Agora</span>
+              <span>{enviando ? 'Enviando...' : 'Avisar Aluno Agora'}</span>
             </button>
           )}
 
