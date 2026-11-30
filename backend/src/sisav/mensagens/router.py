@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sisav.auth.dependencies import get_current_user_id
@@ -12,6 +12,7 @@ from sisav.mensagens.schemas import (
     ConversaResponse,
     ConversaResumo,
     ListaConversasResponse,
+    MarcarConversaLidaResponse,
     MensagemCreate,
     MensagemResponse,
 )
@@ -124,7 +125,7 @@ async def obter_conversa(
     db: Annotated[AsyncSession, Depends(get_db)],
     usuario_id: Annotated[int, Depends(get_current_user_id)],
 ) -> ConversaResponse:
-    """Devolve o histórico com um contato e marca como lidas as mensagens recebidas."""
+    """Devolve o histórico com um contato, sem alterar o estado das mensagens."""
     if contato_id == usuario_id:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "Conversa consigo mesmo não é permitida."
@@ -144,16 +145,42 @@ async def obter_conversa(
     )
     mensagens = (await db.scalars(stmt)).all()
 
-    alterou = False
-    for mensagem in mensagens:
-        if mensagem.destinatario_id == usuario_id and not mensagem.lida:
-            mensagem.lida = True
-            alterou = True
-    if alterou:
-        await db.commit()
-
     return ConversaResponse(
         contato=_resumo_contato(contato),
         mensagens=[MensagemResponse.model_validate(mensagem) for mensagem in mensagens],
-        nao_lidas=0,
+        nao_lidas=sum(
+            1
+            for mensagem in mensagens
+            if mensagem.destinatario_id == usuario_id and not mensagem.lida
+        ),
     )
+
+
+@router.patch(
+    "/conversas/{contato_id}/marcar-lidas",
+    response_model=MarcarConversaLidaResponse,
+)
+async def marcar_conversa_como_lida(
+    contato_id: int,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    usuario_id: Annotated[int, Depends(get_current_user_id)],
+) -> MarcarConversaLidaResponse:
+    """Marca como lidas as mensagens recebidas de `contato_id` (operação explícita)."""
+    if contato_id == usuario_id:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Conversa consigo mesmo não é permitida."
+        )
+
+    await _buscar_contato(db, contato_id)
+
+    stmt = (
+        update(Mensagem)
+        .where(Mensagem.remetente_id == contato_id)
+        .where(Mensagem.destinatario_id == usuario_id)
+        .where(Mensagem.lida.is_(False))
+        .values(lida=True)
+    )
+    resultado = await db.execute(stmt)
+    await db.commit()
+
+    return MarcarConversaLidaResponse(atualizadas=resultado.rowcount or 0)

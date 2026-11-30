@@ -158,7 +158,7 @@ async def test_listar_conversas_de_outro_usuario_nao_inclui_conversas_alheias(
 
 
 @pytest.mark.asyncio
-async def test_obter_conversa_marca_recebidas_como_lidas(client, session_factory):
+async def test_obter_conversa_e_idempotente_e_nao_altera_lidas(client, session_factory):
     await _popular_usuarios(session_factory)
     agora = datetime.now(UTC)
     async with session_factory() as db:
@@ -199,11 +199,49 @@ async def test_obter_conversa_marca_recebidas_como_lidas(client, session_factory
         "Segunda mensagem.",
         "Terceira mensagem.",
     ]
-    assert corpo["nao_lidas"] == 0
-    assert [item["lida"] for item in corpo["mensagens"]] == [True, False, True]
+    assert corpo["nao_lidas"] == 2
+    assert [item["lida"] for item in corpo["mensagens"]] == [False, False, False]
+    assert (await client.get(f"{PREFIXO}/conversas/2")).json() == corpo
 
     lista = (await client.get(f"{PREFIXO}/conversas")).json()
-    assert lista["total_nao_lidas"] == 0
+    assert lista["total_nao_lidas"] == 2
+
+
+@pytest.mark.asyncio
+async def test_marcar_conversa_como_lida_e_explicito_e_idempotente(client, session_factory):
+    await _popular_usuarios(session_factory)
+    agora = datetime.now(UTC)
+    async with session_factory() as db:
+        db.add_all(
+            [
+                Mensagem(
+                    remetente_id=2,
+                    destinatario_id=1,
+                    assunto="Pergunta",
+                    corpo="Primeira mensagem.",
+                    criada_em=agora - timedelta(minutes=2),
+                ),
+                Mensagem(
+                    remetente_id=1,
+                    destinatario_id=2,
+                    assunto="Resposta",
+                    corpo="Segunda mensagem.",
+                    criada_em=agora - timedelta(minutes=1),
+                ),
+            ]
+        )
+        await db.commit()
+
+    primeira = await client.patch(f"{PREFIXO}/conversas/2/marcar-lidas")
+    segunda = await client.patch(f"{PREFIXO}/conversas/2/marcar-lidas")
+
+    assert primeira.status_code == 200
+    assert primeira.json() == {"atualizadas": 1}
+    assert segunda.json() == {"atualizadas": 0}
+
+    conversa = (await client.get(f"{PREFIXO}/conversas/2")).json()
+    assert conversa["nao_lidas"] == 0
+    assert [item["lida"] for item in conversa["mensagens"]] == [True, False]
 
 
 @pytest.mark.asyncio

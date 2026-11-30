@@ -46,3 +46,7 @@ class ConversaResponse(BaseModel):
     contato: ContatoResumo
     mensagens: list[MensagemResponse]
     nao_lidas: int
+
+
+class MarcarConversaLidaResponse(BaseModel):
+    atualizadas: int
