@@ -1,9 +1,15 @@
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router'
 
-import { login, solicitarRecuperacaoSenha, type Credenciais } from '@/modules/auth/api'
+import {
+  login,
+  redefinirSenha,
+  solicitarRecuperacaoSenha,
+  type Credenciais,
+} from '@/modules/auth/api'
 import { LoginPage } from '@/modules/auth/LoginPage'
 import { EsqueceuSenhaPage } from '@/modules/auth/EsqueceuSenhaPage'
+import { RedefinirSenhaPage } from '@/modules/auth/RedefinirSenhaPage'
 import { lerSessao, rotaInicialPorPerfil, salvarSessao } from '@/modules/auth/session'
 import { Painel } from '@/modules/painel/Painel'
 import { Layout } from '@/components/Layout'
@@ -41,11 +47,16 @@ function EsqueceuSenhaRoute() {
   return <EsqueceuSenhaPage onSubmit={solicitarRecuperacaoSenha} />
 }
 
+function RedefinirSenhaRoute() {
+  return <RedefinirSenhaPage onSubmit={redefinirSenha} />
+}
+
 export function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<LoginRoute />} />
       <Route path="/esqueceu-senha" element={<EsqueceuSenhaRoute />} />
+      <Route path="/redefinir-senha" element={<RedefinirSenhaRoute />} />
 
       {/* Área do Aluno com Sidebar */}
       <Route
