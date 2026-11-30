@@ -7,8 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sisav.academico.models import Disciplina, Matricula, Turma
 from sisav.academico.schemas.grade import AulaHorarioResponse, GradeHorariaResponse
+from sisav.academico.services.permissoes import get_professor_atual
 from sisav.auth.dependencies import get_current_user_id
 from sisav.core.db import get_db
+from sisav.usuarios.models import Usuario
 
 router = APIRouter(prefix="/academico", tags=["Acadêmico"])
 
@@ -61,15 +63,16 @@ async def obter_horario_aluno(
 @router.get("/professores/me/turmas", response_model=GradeHorariaResponse)
 async def obter_turmas_professor(
     db: Annotated[AsyncSession, Depends(get_db)],
-    professor_id: Annotated[int, Depends(get_current_user_id)],
-    semestre: Annotated[str, Query(pattern=r"^\d{4}\.[12]$")] = "2026.1",
+    professor: Annotated[Usuario, Depends(get_professor_atual)],
+    semestre: Annotated[str | None, Query(pattern=r"^\d{4}\.[12]$")] = None,
 ) -> GradeHorariaResponse:
+    semestre = semestre or semestre_atual()
     ordem_dia = case(ORDEM_DIAS, value=Turma.dia_semana, else_=99)
     
     query = (
         select(Turma, Disciplina.nome.label("nome_disciplina"))
         .join(Disciplina, Turma.disciplina_id == Disciplina.id)
-        .where(Turma.professor_id == professor_id)
+        .where(Turma.professor_id == professor.id)
         .where(Turma.semestre == semestre)
         .order_by(ordem_dia, Turma.horario_inicio)
     )
