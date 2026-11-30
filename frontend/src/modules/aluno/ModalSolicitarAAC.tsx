@@ -15,6 +15,7 @@ const TIPOS_AAC = [
 ]
 
 const TAMANHO_MAXIMO_BYTES = 5 * 1024 * 1024 // 5MB
+const MAXIMO_ANEXOS = 5
 const TIPOS_ACEITOS = ['application/pdf', 'image/jpeg', 'image/png']
 
 export interface NovaAtividadeAACDados {
@@ -22,19 +23,23 @@ export interface NovaAtividadeAACDados {
   tipo: string
   horas: number
   data: string
-  anexos: string[]
+  arquivos: File[]
 }
 
 interface ModalSolicitarAACProps {
   isOpen: boolean
   onClose: () => void
-  onCriar: (dados: NovaAtividadeAACDados) => void
+  onCriar: (dados: NovaAtividadeAACDados) => void | Promise<void>
+  enviando?: boolean
+  erro?: string | null
 }
 
 export function ModalSolicitarAAC({
   isOpen,
   onClose,
   onCriar,
+  enviando = false,
+  erro,
 }: ModalSolicitarAACProps) {
   const [atividade, setAtividade] = useState('')
   const [horas, setHoras] = useState('')
@@ -91,6 +96,11 @@ export function ModalSolicitarAAC({
       validos.push(arquivo)
     }
 
+    if (arquivosAnexos.length + validos.length > MAXIMO_ANEXOS) {
+      setErroArquivo(`Envie no máximo ${MAXIMO_ANEXOS} arquivos.`)
+      return
+    }
+
     if (validos.length > 0) {
       setArquivosAnexos((anteriores) => [...anteriores, ...validos])
     }
@@ -112,21 +122,17 @@ export function ModalSolicitarAAC({
     onClose()
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const horasNum = Number(horas)
     if (!atividade.trim() || !tipoSelecionado || isNaN(horasNum) || horasNum <= 0) return
 
-    // Formata YYYY-MM-DD para DD/MM/YYYY
-    const [ano, mes, dia] = dataAtividade.split('-')
-    const dataFormatada = ano && mes && dia ? `${dia}/${mes}/${ano}` : dataAtividade
-
-    onCriar({
+    await onCriar({
       atividade: atividade.trim(),
       tipo: tipoSelecionado,
       horas: horasNum,
-      data: dataFormatada,
-      anexos: arquivosAnexos.map((arq) => arq.name),
+      data: dataAtividade,
+      arquivos: arquivosAnexos,
     })
 
     handleFechar()
@@ -247,7 +253,7 @@ export function ModalSolicitarAAC({
               <input
                 type="number"
                 min={1}
-                max={200}
+                max={500}
                 required
                 value={horas}
                 onChange={(e) => setHoras(e.target.value)}
@@ -340,20 +346,28 @@ export function ModalSolicitarAAC({
             )}
           </div>
 
+          {erro && (
+            <p role="alert" className="text-xs font-medium text-[#DC2626]">
+              {erro}
+            </p>
+          )}
+
           {/* Botões Lado a Lado */}
           <div className="grid grid-cols-2 gap-3 pt-2">
             <button
               type="button"
               onClick={handleFechar}
-              className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+              disabled={enviando}
+              className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="w-full cursor-pointer rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800"
+              disabled={enviando}
+              className="w-full cursor-pointer rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Enviar
+              {enviando ? 'Enviando...' : 'Enviar'}
             </button>
           </div>
         </form>

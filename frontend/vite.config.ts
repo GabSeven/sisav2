@@ -22,6 +22,10 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_API_PROXY_TARGET || 'http://backend:8000',
           changeOrigin: true,
         },
+        '/uploads': {
+          target: env.VITE_API_PROXY_TARGET || 'http://backend:8000',
+          changeOrigin: true,
+        },
       },
     },
   }

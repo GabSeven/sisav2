@@ -18,24 +18,29 @@ const TIPOS_SOLICITACAO = [
 ]
 
 const TAMANHO_MAXIMO_BYTES = 5 * 1024 * 1024 // 5MB
+const MAXIMO_ANEXOS = 5
 const TIPOS_ACEITOS = ['application/pdf', 'image/jpeg', 'image/png']
 
 export interface NovaSolicitacaoDados {
-  titulo: string
+  tipo: string
   descricao: string
-  anexos: string[]
+  arquivos: File[]
 }
 
 interface ModalNovaSolicitacaoProps {
   isOpen: boolean
   onClose: () => void
-  onCriar: (dados: NovaSolicitacaoDados) => void
+  onCriar: (dados: NovaSolicitacaoDados) => void | Promise<void>
+  enviando?: boolean
+  erro?: string | null
 }
 
 export function ModalNovaSolicitacao({
   isOpen,
   onClose,
   onCriar,
+  enviando = false,
+  erro,
 }: ModalNovaSolicitacaoProps) {
   // Estados do Combobox pesquisável
   const [novoTipo, setNovoTipo] = useState(TIPOS_SOLICITACAO[0])
@@ -88,6 +93,11 @@ export function ModalNovaSolicitacao({
       validos.push(arquivo)
     }
 
+    if (arquivosAnexos.length + validos.length > MAXIMO_ANEXOS) {
+      setErroArquivo(`Envie no máximo ${MAXIMO_ANEXOS} arquivos.`)
+      return
+    }
+
     if (validos.length > 0) {
       setArquivosAnexos((anteriores) => [...anteriores, ...validos])
     }
@@ -107,14 +117,14 @@ export function ModalNovaSolicitacao({
     onClose()
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!novaDescricao.trim() || !novoTipo) return
 
-    onCriar({
-      titulo: novoTipo,
+    await onCriar({
+      tipo: novoTipo,
       descricao: novaDescricao.trim(),
-      anexos: arquivosAnexos.map((arq) => arq.name),
+      arquivos: arquivosAnexos,
     })
 
     handleFechar()
@@ -219,6 +229,7 @@ export function ModalNovaSolicitacao({
             <textarea
               rows={3}
               required
+              maxLength={2000}
               value={novaDescricao}
               onChange={(e) => setNovaDescricao(e.target.value)}
               placeholder="Descreva os detalhes da sua solicitação..."
@@ -296,20 +307,28 @@ export function ModalNovaSolicitacao({
             )}
           </div>
 
+          {erro && (
+            <p role="alert" className="text-xs font-medium text-[#DC2626]">
+              {erro}
+            </p>
+          )}
+
           {/* Botões Lado a Lado */}
           <div className="grid grid-cols-2 gap-3 pt-2">
             <button
               type="button"
               onClick={handleFechar}
-              className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+              disabled={enviando}
+              className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="w-full cursor-pointer rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800"
+              disabled={enviando}
+              className="w-full cursor-pointer rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Enviar
+              {enviando ? 'Enviando...' : 'Enviar'}
             </button>
           </div>
         </form>

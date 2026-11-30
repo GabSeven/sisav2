@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
 
-export interface DadosPessoaisAluno {
-  nomeCompleto: string
-  sexo: string
-  dataNascimento: string
-  email: string
+export interface ContatoAlunoForm {
+  telefone: string
+  email_alternativo: string
 }
 
 interface ModalEditarPerfilProps {
   isOpen: boolean
-  dadosAtuais: DadosPessoaisAluno
+  dadosAtuais: ContatoAlunoForm
   onClose: () => void
-  onSalvar: (novosDados: DadosPessoaisAluno) => void
+  onSalvar: (novosDados: ContatoAlunoForm) => Promise<void>
+  enviando?: boolean
+  erro?: string | null
 }
 
 export function ModalEditarPerfil({
@@ -19,32 +19,27 @@ export function ModalEditarPerfil({
   dadosAtuais,
   onClose,
   onSalvar,
+  enviando = false,
+  erro,
 }: ModalEditarPerfilProps) {
-  const [nomeCompleto, setNomeCompleto] = useState(dadosAtuais.nomeCompleto)
-  const [sexo, setSexo] = useState(dadosAtuais.sexo)
-  const [dataNascimento, setDataNascimento] = useState(dadosAtuais.dataNascimento)
-  const [email, setEmail] = useState(dadosAtuais.email)
+  const [telefone, setTelefone] = useState(dadosAtuais.telefone)
+  const [emailAlternativo, setEmailAlternativo] = useState(dadosAtuais.email_alternativo)
 
   useEffect(() => {
     if (isOpen) {
-      setNomeCompleto(dadosAtuais.nomeCompleto)
-      setSexo(dadosAtuais.sexo)
-      setDataNascimento(dadosAtuais.dataNascimento)
-      setEmail(dadosAtuais.email)
+      setTelefone(dadosAtuais.telefone)
+      setEmailAlternativo(dadosAtuais.email_alternativo)
     }
   }, [isOpen, dadosAtuais])
 
   if (!isOpen) return null
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!nomeCompleto.trim() || !email.trim()) return
 
-    onSalvar({
-      nomeCompleto: nomeCompleto.trim(),
-      sexo,
-      dataNascimento: dataNascimento.trim(),
-      email: email.trim(),
+    await onSalvar({
+      telefone: telefone.trim(),
+      email_alternativo: emailAlternativo.trim(),
     })
     onClose()
   }
@@ -54,85 +49,67 @@ export function ModalEditarPerfil({
       <div className="w-full max-w-lg rounded-2xl border border-slate-100 bg-white p-6 shadow-xl">
         <div className="mb-4 border-b border-slate-100 pb-3">
           <h3 className="font-display text-lg font-bold text-slate-900">
-            Editar Dados Pessoais
+            Editar dados de contato
           </h3>
           <p className="mt-0.5 text-xs text-slate-500">
-            Atualize suas informações cadastrais. Os dados acadêmicos são gerenciados pela secretaria.
+            Apenas telefone e e-mail alternativo podem ser alterados. Nome, matrícula e curso
+            são gerenciados pela secretaria.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-600">
-              Nome Completo
+              Telefone
             </label>
             <input
-              type="text"
-              required
-              value={nomeCompleto}
-              onChange={(e) => setNomeCompleto(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 focus:border-[#1D4ED8] focus:outline-none"
+              type="tel"
+              maxLength={20}
+              value={telefone}
+              onChange={(e) => setTelefone(e.target.value)}
+              placeholder="(00) 00000-0000"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:border-[#1D4ED8] focus:outline-none"
             />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                Sexo
-              </label>
-              <select
-                value={sexo}
-                onChange={(e) => setSexo(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700 focus:border-[#1D4ED8] focus:outline-none"
-              >
-                <option value="Masculino">Masculino</option>
-                <option value="Feminino">Feminino</option>
-                <option value="Outro">Outro</option>
-                <option value="Prefiro não informar">Prefiro não informar</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                Data de Nascimento
-              </label>
-              <input
-                type="text"
-                required
-                value={dataNascimento}
-                onChange={(e) => setDataNascimento(e.target.value)}
-                placeholder="DD/MM/AAAA"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 focus:border-[#1D4ED8] focus:outline-none"
-              />
-            </div>
           </div>
 
           <div>
             <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-600">
-              E-mail Institucional / Contato
+              E-mail alternativo
             </label>
             <input
               type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 focus:border-[#1D4ED8] focus:outline-none"
+              maxLength={150}
+              value={emailAlternativo}
+              onChange={(e) => setEmailAlternativo(e.target.value)}
+              placeholder="contato@exemplo.com"
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:border-[#1D4ED8] focus:outline-none"
             />
+            <p className="mt-1.5 text-[11px] text-slate-400">
+              Não use o e-mail institucional nem o e-mail de outra conta SISAV.
+            </p>
           </div>
+
+          {erro && (
+            <p role="alert" className="text-xs font-medium text-[#DC2626]">
+              {erro}
+            </p>
+          )}
 
           <div className="grid grid-cols-2 gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+              disabled={enviando}
+              className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="w-full cursor-pointer rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800"
+              disabled={enviando}
+              className="w-full cursor-pointer rounded-xl bg-[#1D4ED8] py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Salvar Alterações
+              {enviando ? 'Salvando...' : 'Salvar'}
             </button>
           </div>
         </form>
