@@ -115,31 +115,57 @@ async def atualiza_foto_perfil(
     await db.refresh(usuario)
     return await montar_perfil(usuario, db)
 
+async def get_usuario_busca_atual(
+    usuario_id: Annotated[int, Depends(get_current_user_id)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> Usuario:
+    usuario = await db.get(Usuario, usuario_id)
+    if usuario is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuário não encontrado.")
+    if usuario.perfil not in {Perfil.PROFESSOR, Perfil.GESTOR}:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Acesso restrito a professores e gestores.",
+        )
+    return usuario
+
+
 @router.get("/busca", response_model=list[UsuarioBuscaItem])
 async def buscar_usuarios(
     db: Annotated[AsyncSession, Depends(get_db)],
-    usuario_id: Annotated[int, Depends(get_current_user_id)],
+    usuario_atual: Annotated[Usuario, Depends(get_usuario_busca_atual)],
     q: Annotated[str, Query(min_length=1, max_length=100)],
     perfil: Annotated[Perfil | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[UsuarioBuscaItem]:
+    """Busca usuários por nome ou nome de usuário.
+
+    Retorna uma lista paginada (sem total) com os campos mínimos de identificação.
+    Use `limit` e `offset` para paginação.
+    """
     termo = q.strip()
     if not termo:
         return []
 
-    padrao = f"%{termo}%"
+    termo_escapado = termo.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    padrao = f"%{termo_escapado}%"
     stmt = select(Usuario).where(
-        Usuario.id != usuario_id,
+        Usuario.id != usuario_atual.id,
         or_(
-            Usuario.nome.ilike(padrao),
-            Usuario.nome_de_usuario.ilike(padrao),
+            Usuario.nome.ilike(padrao, escape="\\"),
+            Usuario.nome_de_usuario.ilike(padrao, escape="\\"),
         ),
     )
 
     if perfil is not None:
         stmt = stmt.where(Usuario.perfil == perfil)
 
-    stmt = stmt.order_by(Usuario.nome.asc()).limit(limit)
+    stmt = (
+        stmt.order_by(Usuario.nome.asc(), Usuario.id.asc())
+        .offset(offset)
+        .limit(limit)
+    )
     usuarios = (await db.execute(stmt)).scalars().all()
 
     return [
@@ -148,8 +174,6 @@ async def buscar_usuarios(
             nome=u.nome,
             nome_de_usuario=u.nome_de_usuario,
             perfil=u.perfil,
-            email_institucional=f"{u.nome_de_usuario}@uem.br",
-            foto_url=f"/uploads/{u.foto_perfil}" if u.foto_perfil else None,
         )
         for u in usuarios
     ]

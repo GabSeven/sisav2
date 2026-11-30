@@ -46,5 +46,3 @@ class UsuarioBuscaItem(BaseModel):
     nome: str
     nome_de_usuario: str
     perfil: Perfil
-    email_institucional: str
-    foto_url: str | None
