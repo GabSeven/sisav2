@@ -25,6 +25,7 @@ import { AlunoAtividadesAACPage } from '@/modules/aluno/AlunoAtividadesAACPage'
 import { ProfessorAlunosAfastadosPage } from '@/modules/professor/ProfessorAlunosAfastadosPage'
 import { AlunoPerfilPage } from '@/modules/aluno/AlunoPerfilPage'
 import { ProfessorInicioPage } from '@/modules/professor/ProfessorInicioPage'
+import { GestorInicioPage } from '@/modules/gestor/GestorInicioPage'
 
 function RequireAuth({
   children,
@@ -138,17 +139,16 @@ export function AppRouter() {
         />
       </Route>
 
+      {/* Área do Gestor com Sidebar */}
       <Route
-        path="/gestor"
         element={
           <RequireAuth perfil="gestor">
-            <Painel
-              titulo="Painel do Gestor"
-              descricao="Em breve: gestão acadêmica e relatórios."
-            />
+            <Layout perfil="gestor" />
           </RequireAuth>
         }
-      />
+      >
+        <Route path="/gestor" element={<GestorInicioPage />} />
+      </Route>
 
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export type PerfilSidebar = 'aluno' | 'professor'
+export type PerfilSidebar = 'aluno' | 'professor' | 'gestor'
 
 export type RotaAlunoId =
   | 'inicio'
@@ -23,7 +23,9 @@ export type RotaProfessorId =
   | 'criterios-avaliacao'
   | 'mensagens'
 
-export type RotaSidebarId = RotaAlunoId | RotaProfessorId
+export type RotaGestorId = 'inicio'
+
+export type RotaSidebarId = RotaAlunoId | RotaProfessorId | RotaGestorId
 
 export interface ItemMenuSidebar {
     id: RotaSidebarId
@@ -247,9 +249,25 @@ const ITENS_MENU_PROFESSOR: ItemMenuSidebar[] = [
   },
 ]
 
+const ITENS_MENU_GESTOR: ItemMenuSidebar[] = [
+  {
+    id: 'inicio',
+    label: 'Início',
+    path: '/gestor',
+    icone: (
+      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 10.5L12 3l9 7.5" />
+        <path d="M5 9.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+        <path d="M9.5 20v-6h5v6" />
+      </svg>
+    ),
+  },
+]
+
 const ROTULO_PERFIL: Record<PerfilSidebar, string> = {
   aluno: 'UEM · Aluno',
   professor: 'UEM · Professor',
+  gestor: 'UEM · Gestor',
 }
 
 function obterIniciais(nome: string): string {
@@ -266,7 +284,12 @@ export function Sidebar({
     onSair,
     usuario
 }: SidebarProps) {
-    const itensMenu = perfil === 'professor' ? ITENS_MENU_PROFESSOR : ITENS_MENU_ALUNO
+    const itensMenu =
+      perfil === 'gestor'
+        ? ITENS_MENU_GESTOR
+        : perfil === 'professor'
+          ? ITENS_MENU_PROFESSOR
+          : ITENS_MENU_ALUNO
     const nomeExibido = usuario?.nome ?? 'Usuário'
     const identificacaoExibida = usuario?.identificacao ?? ''
     const subtituloExibido = usuario?.perfil ?? ROTULO_PERFIL[perfil]

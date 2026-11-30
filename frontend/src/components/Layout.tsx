@@ -28,6 +28,14 @@ const MAPA_ROTAS_SIDEBAR: Record<string, RotaSidebarId> = {
   '/professor/fechar-disciplina': 'fechar-disciplina',
   '/professor/criterios': 'criterios-avaliacao',
   '/professor/mensagens': 'mensagens',
+
+  '/gestor': 'inicio',
+}
+
+const ROTULO_PERFIL: Record<PerfilSidebar, string> = {
+  aluno: 'UEM · Aluno',
+  professor: 'UEM · Professor',
+  gestor: 'UEM · Gestor',
 }
 
 export function Layout({ perfil }: LayoutProps) {
@@ -46,7 +54,7 @@ export function Layout({ perfil }: LayoutProps) {
     ? {
         nome: perfilUsuario.nome,
         identificacao: perfilUsuario.matricula,
-        perfil: `UEM · ${perfil === 'professor' ? 'Professor' : 'Aluno'}`,
+        perfil: ROTULO_PERFIL[perfil],
         fotoUrl: perfilUsuario.foto_url ?? undefined,
       }
     : undefined
