@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router'
 
+import { AlunoInicio } from '@/modules/aluno/AlunoInicioPage'
 import { login, type Credenciais } from '@/modules/auth/api'
 import { LoginPage } from '@/modules/auth/LoginPage'
 import { lerSessao, rotaInicialPorPerfil, salvarSessao } from '@/modules/auth/session'
@@ -40,15 +41,7 @@ export function AppRouter() {
           </RequireAuth>
         }
       >
-        <Route
-          path="/aluno"
-          element={
-            <Painel
-              titulo="Painel do Aluno"
-              descricao="Em breve: consulta de disciplinas, matrícula e declarações."
-            />
-          }
-        />
+        <Route path="/aluno" element={<AlunoInicio />} />
         <Route
           path="/aluno/notas-faltas"
           element={
