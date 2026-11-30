@@ -36,6 +36,7 @@ class AvaliacaoResponse(BaseModel):
     nome: str
     tipo: TipoAvaliacao
     peso: int
+    pai_id: int | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export type PerfilSidebar = 'aluno' | 'professor'
+export type PerfilSidebar = 'aluno' | 'professor' | 'gestor'
 
 export type RotaAlunoId =
   | 'inicio'
@@ -23,7 +23,9 @@ export type RotaProfessorId =
   | 'criterios-avaliacao'
   | 'mensagens'
 
-export type RotaSidebarId = RotaAlunoId | RotaProfessorId
+export type RotaGestorId = 'inicio'
+
+export type RotaSidebarId = RotaAlunoId | RotaProfessorId | RotaGestorId
 
 export interface ItemMenuSidebar {
     id: RotaSidebarId
@@ -36,6 +38,7 @@ export interface UsuarioSidebar {
     nome: string
     identificacao: string
     perfil?: string
+    fotoUrl?: string
 }
 
 interface SidebarProps {
@@ -246,17 +249,25 @@ const ITENS_MENU_PROFESSOR: ItemMenuSidebar[] = [
   },
 ]
 
-const USUARIO_PADRAO_POR_PERFIL: Record<PerfilSidebar, Required<UsuarioSidebar>> = {
-  aluno: {
-    nome: 'João Vitor',
-    identificacao: 'ra139617',
-    perfil: 'UEM · Aluno',
+const ITENS_MENU_GESTOR: ItemMenuSidebar[] = [
+  {
+    id: 'inicio',
+    label: 'Início',
+    path: '/gestor',
+    icone: (
+      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 10.5L12 3l9 7.5" />
+        <path d="M5 9.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+        <path d="M9.5 20v-6h5v6" />
+      </svg>
+    ),
   },
-  professor: {
-    nome: 'Renato Balancieri',
-    identificacao: 'rbalancieri',
-    perfil: 'UEM · Professor',
-  },
+]
+
+const ROTULO_PERFIL: Record<PerfilSidebar, string> = {
+  aluno: 'UEM · Aluno',
+  professor: 'UEM · Professor',
+  gestor: 'UEM · Gestor',
 }
 
 function obterIniciais(nome: string): string {
@@ -273,11 +284,15 @@ export function Sidebar({
     onSair,
     usuario
 }: SidebarProps) {
-    const itensMenu = perfil === 'professor' ? ITENS_MENU_PROFESSOR : ITENS_MENU_ALUNO
-    const dadosPadrao = USUARIO_PADRAO_POR_PERFIL[perfil]
-    const nomeExibido = usuario?.nome ?? dadosPadrao.nome
-    const identificacaoExibida = usuario?.identificacao ?? dadosPadrao.identificacao
-    const subtituloExibido = usuario?.perfil ?? dadosPadrao.perfil
+    const itensMenu =
+      perfil === 'gestor'
+        ? ITENS_MENU_GESTOR
+        : perfil === 'professor'
+          ? ITENS_MENU_PROFESSOR
+          : ITENS_MENU_ALUNO
+    const nomeExibido = usuario?.nome ?? 'Usuário'
+    const identificacaoExibida = usuario?.identificacao ?? ''
+    const subtituloExibido = usuario?.perfil ?? ROTULO_PERFIL[perfil]
 
   return (
     <aside className="w-64 min-h-screen bg-[#0F172A] text-slate-300 flex flex-col justify-between shrink-0 select-none">
@@ -330,17 +345,27 @@ export function Sidebar({
       {/* Rodapé do Usuário e Logout */}
       <div className="px-5 py-5 border-t border-slate-800/80">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[#1D4ED8] flex items-center justify-center text-white font-semibold text-sm shrink-0">
-            {obterIniciais(nomeExibido)}
-          </div>
+          {usuario?.fotoUrl ? (
+            <img
+              src={usuario.fotoUrl}
+              alt={`Foto de ${nomeExibido}`}
+              className="w-10 h-10 rounded-full object-cover shrink-0 bg-[#1D4ED8]"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-[#1D4ED8] flex items-center justify-center text-white font-semibold text-sm shrink-0">
+              {obterIniciais(nomeExibido)}
+            </div>
+          )}
 
           <div className="min-w-0">
             <p className="text-sm font-semibold text-white leading-tight truncate">
               {nomeExibido}
             </p>
-            <p className="text-xs text-slate-400 mt-0.5 truncate">
-              @{identificacaoExibida}
-            </p>
+            {identificacaoExibida !== '' && (
+              <p className="text-xs text-slate-400 mt-0.5 truncate">
+                @{identificacaoExibida}
+              </p>
+            )}
           </div>
         </div>
 

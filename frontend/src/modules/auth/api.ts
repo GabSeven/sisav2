@@ -26,3 +26,17 @@ export async function login({ nomeDeUsuario, senha }: Credenciais): Promise<Sess
 
   return { accessToken: resposta.access_token, perfil: resposta.perfil }
 }
+
+export async function solicitarRecuperacaoSenha(identificador: string): Promise<void> {
+  await apiFetch<void>('/auth/recuperar-senha', {
+    method: 'POST',
+    body: JSON.stringify({ identificador }),
+  })
+}
+
+export async function redefinirSenha(token: string, novaSenha: string): Promise<void> {
+  await apiFetch<void>('/auth/redefinir-senha', {
+    method: 'POST',
+    body: JSON.stringify({ token, nova_senha: novaSenha }),
+  })
+}

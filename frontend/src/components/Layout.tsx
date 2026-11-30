@@ -1,10 +1,12 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Outlet, useLocation, useNavigate } from 'react-router'
+import { limparSessao } from '@/modules/auth/session'
+import { buscarPerfil } from '@/modules/usuarios/api'
 import { Sidebar } from './SideBar'
 import type { PerfilSidebar, RotaSidebarId, UsuarioSidebar } from './SideBar'
 
 interface LayoutProps {
   perfil: PerfilSidebar
-  usuario?: UsuarioSidebar
 }
 
 const MAPA_ROTAS_SIDEBAR: Record<string, RotaSidebarId> = {
@@ -26,23 +28,49 @@ const MAPA_ROTAS_SIDEBAR: Record<string, RotaSidebarId> = {
   '/professor/fechar-disciplina': 'fechar-disciplina',
   '/professor/criterios': 'criterios-avaliacao',
   '/professor/mensagens': 'mensagens',
+
+  '/gestor': 'inicio',
 }
 
-export function Layout({ perfil, usuario }: LayoutProps) {
+const ROTULO_PERFIL: Record<PerfilSidebar, string> = {
+  aluno: 'UEM · Aluno',
+  professor: 'UEM · Professor',
+  gestor: 'UEM · Gestor',
+}
+
+export function Layout({ perfil }: LayoutProps) {
   const navigate = useNavigate()
   const location = useLocation()
+  const queryClient = useQueryClient()
+
+  // Mesma chave usada pela tela de perfil: alterações no usuário refletem no Sidebar.
+  const { data: perfilUsuario } = useQuery({
+    queryKey: ['perfil-usuario'],
+    queryFn: buscarPerfil,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const usuario: UsuarioSidebar | undefined = perfilUsuario
+    ? {
+        nome: perfilUsuario.nome,
+        identificacao: perfilUsuario.matricula,
+        perfil: ROTULO_PERFIL[perfil],
+        fotoUrl: perfilUsuario.foto_url ?? undefined,
+      }
+    : undefined
 
   // Remove barra final (ex: "/aluno/" -> "/aluno") e descobre o item ativo
   const caminhoAtual = location.pathname.replace(/\/+$/, '') || '/'
   const itemAtivo: RotaSidebarId = MAPA_ROTAS_SIDEBAR[caminhoAtual] ?? 'inicio'
 
   const handleSair = () => {
-    localStorage.removeItem('@SISAV:token')
-    navigate('/login')
+    limparSessao()
+    queryClient.clear()
+    navigate('/login', { replace: true })
   }
 
   return (
-    <div className="flex min-h-screen bg-[#f1f5f9]">
+    <div className="flex h-screen overflow-hidden bg-[#F1F5F9]">
       {/* Coluna fixa à esquerda */}
       <Sidebar
         perfil={perfil}
@@ -53,7 +81,7 @@ export function Layout({ perfil, usuario }: LayoutProps) {
       />
 
       {/* Área dinâmica à direita onde cada página será renderizada */}
-      <main className="flex-1 min-w-0">
+      <main className="flex flex-1 flex-col overflow-y-auto">
         <Outlet />
       </main>
     </div>

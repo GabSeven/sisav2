@@ -1,6 +1,7 @@
 from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from sisav.academico.models import Disciplina, Matricula, Turma
@@ -8,9 +9,12 @@ from sisav.afastamentos.models import Afastamento, StatusAfastamento, status_afa
 from sisav.auth.dependencies import get_current_user_id
 from sisav.core.config import get_settings
 from sisav.main import app
+from sisav.notificacoes.models import Notificacao
 from sisav.usuarios.models import Perfil, Usuario
 
-URL = f"{get_settings().api_v1_prefix}/academico/professores/me/alunos-afastados"
+API = get_settings().api_v1_prefix
+URL = f"{API}/academico/professores/me/alunos-afastados"
+NOTIFICAR_URL = f"{API}/academico/afastamentos"
 HOJE = date.today()
 PROFESSOR = 10
 
@@ -139,6 +143,7 @@ async def test_lista_so_alunos_das_turmas_abertas_do_professor(client, cenario_a
 
     ativo, encerrado = body["alunos"]
     assert ativo["nome"] == "Ana"
+    assert ativo["matricula"] == "ana"
     assert ativo["status"] == "Ativo"
     assert ativo["dias_restantes"] == 0
     assert ativo["disciplinas"] == ["Construção de Software"]
@@ -198,3 +203,86 @@ async def test_banco_rejeita_periodo_invertido(session_factory, cenario_afastame
         )
         with pytest.raises(IntegrityError):
             await db.commit()
+
+
+# --- notificação e flag de aviso -------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_notificar_grava_flag_e_cria_notificacao(
+    client, session_factory, cenario_afastamentos
+):
+    app.dependency_overrides[get_current_user_id] = lambda: PROFESSOR
+
+    resp = await client.post(f"{NOTIFICAR_URL}/1/notificar")
+    assert resp.status_code == 200
+    corpo = resp.json()
+    assert corpo["afastamento_id"] == 1
+    assert corpo["notificado_em"] is not None
+
+    async with session_factory() as db:
+        afastamento = await db.get(Afastamento, 1)
+        assert afastamento.notificado_em is not None
+        assert afastamento.notificado_por_id == PROFESSOR
+        notificacoes = (
+            await db.scalars(select(Notificacao).where(Notificacao.usuario_id == 1))
+        ).all()
+        assert len(notificacoes) == 1
+        assert "Construção de Software" in notificacoes[0].mensagem
+
+    lista = await client.get(URL)
+    assert lista.json()["alunos"][0]["notificado_em"] == corpo["notificado_em"]
+
+
+@pytest.mark.asyncio
+async def test_notificar_e_idempotente(
+    client, session_factory, cenario_afastamentos
+):
+    app.dependency_overrides[get_current_user_id] = lambda: PROFESSOR
+
+    primeira = await client.post(f"{NOTIFICAR_URL}/1/notificar")
+    segunda = await client.post(f"{NOTIFICAR_URL}/1/notificar")
+    assert primeira.json()["notificado_em"] == segunda.json()["notificado_em"]
+
+    async with session_factory() as db:
+        notificacoes = (
+            await db.scalars(select(Notificacao).where(Notificacao.usuario_id == 1))
+        ).all()
+        assert len(notificacoes) == 1
+
+
+@pytest.mark.asyncio
+async def test_nao_notifica_afastamento_encerrado(client, cenario_afastamentos):
+    app.dependency_overrides[get_current_user_id] = lambda: PROFESSOR
+    assert (await client.post(f"{NOTIFICAR_URL}/2/notificar")).status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_nao_notifica_aluno_de_outro_professor(client, cenario_afastamentos):
+    app.dependency_overrides[get_current_user_id] = lambda: PROFESSOR
+    assert (await client.post(f"{NOTIFICAR_URL}/3/notificar")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_notificar_todos_apenas_ativos_do_professor(
+    client, session_factory, cenario_afastamentos
+):
+    app.dependency_overrides[get_current_user_id] = lambda: PROFESSOR
+
+    primeira = await client.post(f"{NOTIFICAR_URL}/notificar-todos")
+    assert primeira.status_code == 200
+    assert primeira.json() == {"notificados": 1}
+
+    segunda = await client.post(f"{NOTIFICAR_URL}/notificar-todos")
+    assert segunda.json() == {"notificados": 0}
+
+    async with session_factory() as db:
+        assert (await db.get(Afastamento, 2)).notificado_em is None
+        assert (await db.get(Afastamento, 3)).notificado_em is None
+        assert (await db.get(Afastamento, 4)).notificado_em is None
+
+
+@pytest.mark.asyncio
+async def test_aluno_nao_notifica(client, cenario_afastamentos):
+    app.dependency_overrides[get_current_user_id] = lambda: 1
+    assert (await client.post(f"{NOTIFICAR_URL}/1/notificar")).status_code == 403
