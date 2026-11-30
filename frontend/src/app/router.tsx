@@ -6,6 +6,7 @@ import {
   redefinirSenha,
   solicitarRecuperacaoSenha,
   type Credenciais,
+  type Perfil,
 } from '@/modules/auth/api'
 import { LoginPage } from '@/modules/auth/LoginPage'
 import { EsqueceuSenhaPage } from '@/modules/auth/EsqueceuSenhaPage'
@@ -23,9 +24,21 @@ import { ProfessorAlunosAfastadosPage } from '@/modules/professor/ProfessorAluno
 import { AlunoPerfilPage } from '@/modules/aluno/AlunoPerfilPage'
 import { ProfessorInicioPage } from '@/modules/professor/ProfessorInicioPage'
 
-function RequireAuth({ children }: { children: ReactNode }) {
-  if (lerSessao() === null) {
+function RequireAuth({
+  children,
+  perfil,
+}: {
+  children: ReactNode
+  perfil?: Perfil
+}) {
+  const sessao = lerSessao()
+
+  if (sessao === null) {
     return <Navigate to="/login" replace />
+  }
+
+  if (perfil !== undefined && sessao.perfil !== perfil) {
+    return <Navigate to={rotaInicialPorPerfil[sessao.perfil]} replace />
   }
 
   return <>{children}</>
@@ -61,7 +74,7 @@ export function AppRouter() {
       {/* Área do Aluno com Sidebar */}
       <Route
         element={
-          <RequireAuth>
+          <RequireAuth perfil="aluno">
             <Layout perfil="aluno" />
           </RequireAuth>
         }
@@ -101,7 +114,7 @@ export function AppRouter() {
       {/* Área do Professor com Sidebar */}
       <Route
         element={
-          <RequireAuth>
+          <RequireAuth perfil="professor">
             <Layout perfil="professor" />
           </RequireAuth>
         }
@@ -141,7 +154,7 @@ export function AppRouter() {
       <Route
         path="/gestor"
         element={
-          <RequireAuth>
+          <RequireAuth perfil="gestor">
             <Painel
               titulo="Painel do Gestor"
               descricao="Em breve: gestão acadêmica e relatórios."

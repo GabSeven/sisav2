@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Header } from '@/components/header'
+import { AvisoPrototipo } from '@/components/AvisoPrototipo'
 
 export interface Aluno {
   id: number
@@ -50,6 +51,7 @@ export function TabelaChamada({ turmas = TURMAS_MOCK }: TabelaChamadaProps) {
   const [dataAula, setDataAula] = useState(new Date().toISOString().split('T')[0])
   const [busca, setBusca] = useState('')
   const [isSalvando, setIsSalvando] = useState(false)
+  const [feedback, setFeedback] = useState<string | null>(null)
 
   // Armazena a quantidade de faltas por chave "${turmaId}-${dataAula}" -> { [alunoId]: qtdFaltas }
   // Se o aluno não estiver presente no objeto (undefined), significa que não recebeu falta.
@@ -145,13 +147,13 @@ export function TabelaChamada({ turmas = TURMAS_MOCK }: TabelaChamadaProps) {
     })
 
     setTimeout(() => {
-      console.log('Mock - Chamada salva:', {
+      console.log('Protótipo - Chamada simulada:', {
         turmaId: turmaAtual.id,
         data: dataAula,
         registros,
       })
       setIsSalvando(false)
-      alert('Faltas salvas com sucesso!')
+      setFeedback('Simulação concluída: as faltas não foram salvas no servidor.')
     }, 600)
   }
 
@@ -189,6 +191,16 @@ export function TabelaChamada({ turmas = TURMAS_MOCK }: TabelaChamadaProps) {
       />
 
       <main className="space-y-6 px-8 py-6">
+        <AvisoPrototipo descricao="A chamada usa turmas e alunos de demonstração; salvar apenas simula o envio." />
+        {feedback !== null && (
+          <p
+            role="status"
+            className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800"
+          >
+            {feedback}
+          </p>
+        )}
+
         {/* Card de Filtros e Ação */}
         <div className="mb-4 rounded-xl border border-slate-100 bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-end justify-between gap-4">

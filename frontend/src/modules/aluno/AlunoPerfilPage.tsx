@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
+import { AvisoPrototipo } from '@/components/AvisoPrototipo'
 import { Header } from '@/components/header'
 import {
   ModalEditarPerfil,
@@ -63,11 +64,10 @@ export function AlunoPerfilPage() {
       : dadosPessoais.nomeCompleto.slice(0, 2).toUpperCase()
 
   function handleSelecionarDocumento(doc: DocumentoItem) {
-    setDocumentoFeedback(`Documento "${doc.titulo}" gerado com sucesso.`)
+    const mensagem = `Simulação: o documento "${doc.titulo}" não foi gerado.`
+    setDocumentoFeedback(mensagem)
     setTimeout(() => {
-      setDocumentoFeedback((atual) =>
-        atual === `Documento "${doc.titulo}" gerado com sucesso.` ? null : atual,
-      )
+      setDocumentoFeedback((atual) => (atual === mensagem ? null : atual))
     }, 3500)
   }
 
@@ -80,6 +80,8 @@ export function AlunoPerfilPage() {
       />
 
       <main className="space-y-6 px-8 py-6">
+        <AvisoPrototipo descricao="Os dados pessoais são de demonstração; editar perfil e gerar documentos não são salvos." />
+
         {/* Card Superior: Resumo do Aluno */}
         <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm sm:flex-row sm:items-center">
           <div className="flex items-center gap-5">

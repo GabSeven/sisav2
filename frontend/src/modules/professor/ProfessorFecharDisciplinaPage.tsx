@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Lock } from 'lucide-react'
 import { ModalFecharDisciplina } from './ModalFecharDisciplina'
+import { AvisoPrototipo } from '@/components/AvisoPrototipo'
 import { Header } from '@/components/header'
 
 export interface AlunoConsolidacao {
@@ -64,6 +65,7 @@ export function FecharDisciplina({
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [turmasBloqueadas, setTurmasBloqueadas] = useState<Record<string, boolean>>({})
   const [isEncerrando, setIsEncerrando] = useState(false)
+  const [feedback, setFeedback] = useState<string | null>(null)
 
   // Turma ativa derivada diretamente da prop
   const turmaAtual = turmas.find((t) => t.id === turmaIdSelecionada) ?? turmas[0]
@@ -97,6 +99,7 @@ export function FecharDisciplina({
       setIsEncerrando(false)
       setTurmasBloqueadas((prev) => ({ ...prev, [turmaAtual.id]: true }))
       setIsModalOpen(false)
+      setFeedback('Simulação concluída: o encerramento não foi persistido no servidor.')
     }, 1000)
   }
 
@@ -134,6 +137,16 @@ export function FecharDisciplina({
       />
 
       <main className="space-y-6 px-8 py-6">
+        <AvisoPrototipo descricao="As turmas e notas são de demonstração; encerrar apenas simula a ação localmente." />
+        {feedback !== null && (
+          <p
+            role="status"
+            className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800"
+          >
+            {feedback}
+          </p>
+        )}
+
         {/* Barra Superior: Seleção de Turma + Botão de Encerramento */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="w-full sm:w-72">

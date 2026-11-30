@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AvisoPrototipo } from '@/components/AvisoPrototipo'
 import { Header } from '@/components/header'
 import {
   ModalSolicitarAAC,
@@ -113,6 +114,8 @@ export function AlunoAtividadesAACPage() {
        />
 
       <main className="space-y-6 px-8 py-6">
+        <AvisoPrototipo descricao="As atividades e horas são de demonstração; novas solicitações não são enviadas ao servidor." />
+
         {/* Card de Progresso: Horas AAC Aprovadas */}
         <section className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-sm">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
